@@ -193,6 +193,21 @@ class _LoginViewState extends ConsumerState<LoginView> {
   }
 
   Widget _buildLogo() {
-    return Image.asset('assets/images/logo.png', height: 150, fit: BoxFit.contain);
+    return Image.asset(
+      'assets/images/logo.png',
+      height: 150,
+      fit: BoxFit.contain,
+      errorBuilder: (context, error, stackTrace) {
+        return SizedBox(
+          height: 150,
+          child: Center(
+            child: Text(
+              'Dekorin',
+              style: AppTypography.h1.copyWith(color: AppColors.primaryGold),
+            ),
+          ),
+        );
+      },
+    );
   }
 }

@@ -2017,7 +2017,15 @@ class _AgendaDetailViewState extends ConsumerState<AgendaDetailView> {
                                     color: AppColors.goldLight,
                                     borderRadius: BorderRadius.circular(8),
                                   ),
-                                  child: const Icon(Icons.handshake_outlined, color: AppColors.primaryGold, size: 18),
+                                  child: SvgPicture.asset(
+                                    'assets/icons/handshake.svg',
+                                    width: 18,
+                                    height: 18,
+                                    colorFilter: const ColorFilter.mode(
+                                      AppColors.primaryGold,
+                                      BlendMode.srcIn,
+                                    ),
+                                  ),
                                 ),
                                 const SizedBox(width: 10),
                                 Expanded(

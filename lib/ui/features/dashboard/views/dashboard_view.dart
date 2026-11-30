@@ -228,10 +228,16 @@ class DashboardView extends ConsumerWidget {
                 color: AppColors.primaryGold.withValues(alpha: 0.18),
                 borderRadius: BorderRadius.circular(10),
               ),
-              child: const Icon(
-                Icons.handshake_outlined,
-                color: AppColors.secondaryGold,
-                size: 20,
+              child: Center(
+                child: SvgPicture.asset(
+                  'assets/icons/handshake.svg',
+                  width: 20,
+                  height: 20,
+                  colorFilter: const ColorFilter.mode(
+                    AppColors.secondaryGold,
+                    BlendMode.srcIn,
+                  ),
+                ),
               ),
             ),
             const SizedBox(width: 12),
@@ -1356,10 +1362,16 @@ class DashboardView extends ConsumerWidget {
                           color: AppColors.primaryGold.withValues(alpha: 0.16),
                           borderRadius: BorderRadius.circular(10),
                         ),
-                        child: const Icon(
-                          Icons.handshake_outlined,
-                          color: AppColors.secondaryGold,
-                          size: 20,
+                        child: Center(
+                          child: SvgPicture.asset(
+                            'assets/icons/handshake.svg',
+                            width: 20,
+                            height: 20,
+                            colorFilter: const ColorFilter.mode(
+                              AppColors.secondaryGold,
+                              BlendMode.srcIn,
+                            ),
+                          ),
                         ),
                       ),
                       const SizedBox(width: 12),

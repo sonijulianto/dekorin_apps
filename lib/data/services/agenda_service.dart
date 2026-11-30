@@ -4,10 +4,20 @@ import 'package:intl/intl.dart';
 import 'package:dekorin_apps/data/datasources/remote/api_client.dart';
 import 'package:dekorin_apps/data/datasources/remote/api_endpoint.dart';
 import 'package:dekorin_apps/domain/models/agenda.dart';
+import 'package:dekorin_apps/domain/models/company_profile.dart';
 import 'package:dekorin_apps/domain/models/decoration_package.dart';
 
 final agendaServiceProvider = Provider<AgendaService>((ref) {
   return AgendaService();
+});
+
+final incomingOrdersCountProvider = FutureProvider.autoDispose<int>((ref) async {
+  try {
+    final orders = await ref.read(agendaServiceProvider).getIncomingOrders();
+    return orders.length;
+  } catch (_) {
+    return 0;
+  }
 });
 
 /// Service yang menangani data agenda dan paket dekorasi dari backend.
@@ -496,6 +506,49 @@ class AgendaService {
   /// Menghapus agenda atau draft link form client
   Future<void> deleteAgenda(String agendaId) async {
     await ApiClient.delete('${ApiEndpoint.agendas}/$agendaId');
+  }
+
+  /// Mengambil daftar link form static (perusahaan induk & sub-brand) + jumlah pesanan masuk
+  Future<StaticFormLinksResponse> getStaticFormLinks() async {
+    final responseData = await ApiClient.get(ApiEndpoint.staticFormLinks);
+    final data = responseData['data'] as Map<String, dynamic>? ?? responseData;
+    return StaticFormLinksResponse.fromJson(data);
+  }
+
+  /// Memperbarui slug atau status aktif link form static (perusahaan induk atau sub-brand)
+  Future<StaticFormLinkItem> updateStaticFormSettings({
+    String brandId = '',
+    required String formSlug,
+    required bool enabled,
+  }) async {
+    final responseData = await ApiClient.put(
+      ApiEndpoint.staticFormSettings,
+      body: {
+        'brand_id': brandId,
+        'form_slug': formSlug,
+        'static_form_enabled': enabled,
+      },
+    );
+    final data = responseData['data'] as Map<String, dynamic>? ?? responseData;
+    return StaticFormLinkItem.fromJson(data);
+  }
+
+  /// Mengambil daftar pesanan masuk dari link form static yang menunggu konfirmasi admin
+  Future<List<AgendaItem>> getIncomingOrders({String brandId = ''}) async {
+    final query = brandId.isNotEmpty ? '?brand_id=${Uri.encodeComponent(brandId)}' : '';
+    final responseData = await ApiClient.get('${ApiEndpoint.incomingOrders}$query');
+    final List<dynamic> list = responseData['data'] as List<dynamic>? ?? [];
+    return list
+        .whereType<Map<String, dynamic>>()
+        .map((json) => AgendaItem.fromJson(json))
+        .toList();
+  }
+
+  /// Menerima pesanan masuk ke dalam daftar Agenda aktif
+  Future<AgendaItem> approveIncomingOrder(String agendaId) async {
+    final responseData = await ApiClient.post('${ApiEndpoint.agendas}/$agendaId/approve-incoming');
+    final data = responseData['data'] as Map<String, dynamic>? ?? responseData;
+    return AgendaItem.fromJson(data);
   }
 }
 

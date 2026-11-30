@@ -47,6 +47,8 @@ class CompanyProfile {
   final String instagram;
   final String bankInfo;
   final String invoiceTemplate;
+  final String formSlug;
+  final bool staticFormEnabled;
   final String updatedBy;
   final String updatedByName;
   final DateTime? createdAt;
@@ -66,6 +68,8 @@ class CompanyProfile {
     this.instagram = '',
     this.bankInfo = '',
     this.invoiceTemplate = 'template_modern_navy',
+    this.formSlug = '',
+    this.staticFormEnabled = true,
     this.updatedBy = '',
     this.updatedByName = '',
     this.createdAt,
@@ -89,6 +93,8 @@ class CompanyProfile {
       instagram: json['instagram'] as String? ?? '',
       bankInfo: json['bank_info'] as String? ?? '',
       invoiceTemplate: rawTmpl.isNotEmpty ? rawTmpl : 'template_modern_navy',
+      formSlug: json['form_slug'] as String? ?? '',
+      staticFormEnabled: json['static_form_enabled'] as bool? ?? true,
       updatedBy: json['updated_by'] as String? ?? '',
       updatedByName: json['updated_by_name'] as String? ?? '',
       createdAt: json['created_at'] != null ? DateTime.tryParse(json['created_at'].toString()) : null,
@@ -111,6 +117,8 @@ class CompanyProfile {
       'instagram': instagram,
       'bank_info': bankInfo,
       'invoice_template': invoiceTemplate,
+      'form_slug': formSlug,
+      'static_form_enabled': staticFormEnabled,
       'updated_by': updatedBy,
       'updated_by_name': updatedByName,
       if (createdAt != null) 'created_at': createdAt!.toIso8601String(),
@@ -132,6 +140,8 @@ class CompanyProfile {
     String? instagram,
     String? bankInfo,
     String? invoiceTemplate,
+    String? formSlug,
+    bool? staticFormEnabled,
     String? updatedBy,
     String? updatedByName,
     DateTime? createdAt,
@@ -151,6 +161,8 @@ class CompanyProfile {
       instagram: instagram ?? this.instagram,
       bankInfo: bankInfo ?? this.bankInfo,
       invoiceTemplate: invoiceTemplate ?? this.invoiceTemplate,
+      formSlug: formSlug ?? this.formSlug,
+      staticFormEnabled: staticFormEnabled ?? this.staticFormEnabled,
       updatedBy: updatedBy ?? this.updatedBy,
       updatedByName: updatedByName ?? this.updatedByName,
       createdAt: createdAt ?? this.createdAt,
@@ -171,6 +183,8 @@ class CompanyBrand {
   final String phone;
   final String instagram;
   final String invoiceTemplate;
+  final String formSlug;
+  final bool staticFormEnabled;
   final DateTime? createdAt;
   final DateTime? updatedAt;
 
@@ -183,6 +197,8 @@ class CompanyBrand {
     this.phone = '',
     this.instagram = '',
     this.invoiceTemplate = '',
+    this.formSlug = '',
+    this.staticFormEnabled = true,
     this.createdAt,
     this.updatedAt,
   });
@@ -197,6 +213,8 @@ class CompanyBrand {
       phone: json['phone'] as String? ?? '',
       instagram: json['instagram'] as String? ?? '',
       invoiceTemplate: json['invoice_template'] as String? ?? '',
+      formSlug: json['form_slug'] as String? ?? '',
+      staticFormEnabled: json['static_form_enabled'] as bool? ?? true,
       createdAt: json['created_at'] != null ? DateTime.tryParse(json['created_at'].toString()) : null,
       updatedAt: json['updated_at'] != null ? DateTime.tryParse(json['updated_at'].toString()) : null,
     );
@@ -212,6 +230,8 @@ class CompanyBrand {
       'phone': phone,
       'instagram': instagram,
       'invoice_template': invoiceTemplate,
+      'form_slug': formSlug,
+      'static_form_enabled': staticFormEnabled,
     };
   }
 
@@ -224,6 +244,8 @@ class CompanyBrand {
     String? phone,
     String? instagram,
     String? invoiceTemplate,
+    String? formSlug,
+    bool? staticFormEnabled,
     DateTime? createdAt,
     DateTime? updatedAt,
   }) {
@@ -236,8 +258,87 @@ class CompanyBrand {
       phone: phone ?? this.phone,
       instagram: instagram ?? this.instagram,
       invoiceTemplate: invoiceTemplate ?? this.invoiceTemplate,
+      formSlug: formSlug ?? this.formSlug,
+      staticFormEnabled: staticFormEnabled ?? this.staticFormEnabled,
       createdAt: createdAt ?? this.createdAt,
       updatedAt: updatedAt ?? this.updatedAt,
+    );
+  }
+}
+
+/// Item link form static (untuk perusahaan induk maupun sub-brand).
+class StaticFormLinkItem {
+  final String brandId;
+  final String name;
+  final String logoUrl;
+  final String formSlug;
+  final bool staticFormEnabled;
+  final String url;
+
+  const StaticFormLinkItem({
+    this.brandId = '',
+    required this.name,
+    this.logoUrl = '',
+    this.formSlug = '',
+    this.staticFormEnabled = true,
+    this.url = '',
+  });
+
+  factory StaticFormLinkItem.fromJson(Map<String, dynamic> json) {
+    return StaticFormLinkItem(
+      brandId: json['brand_id'] as String? ?? '',
+      name: json['name'] as String? ?? '',
+      logoUrl: json['logo_url'] as String? ?? '',
+      formSlug: json['form_slug'] as String? ?? '',
+      staticFormEnabled: json['static_form_enabled'] as bool? ?? true,
+      url: json['url'] as String? ?? '',
+    );
+  }
+
+  StaticFormLinkItem copyWith({
+    String? brandId,
+    String? name,
+    String? logoUrl,
+    String? formSlug,
+    bool? staticFormEnabled,
+    String? url,
+  }) {
+    return StaticFormLinkItem(
+      brandId: brandId ?? this.brandId,
+      name: name ?? this.name,
+      logoUrl: logoUrl ?? this.logoUrl,
+      formSlug: formSlug ?? this.formSlug,
+      staticFormEnabled: staticFormEnabled ?? this.staticFormEnabled,
+      url: url ?? this.url,
+    );
+  }
+}
+
+/// Respons lengkap daftar link form static beserta jumlah pesanan masuk yang menunggu konfirmasi.
+class StaticFormLinksResponse {
+  final String baseUrl;
+  final StaticFormLinkItem company;
+  final List<StaticFormLinkItem> brands;
+  final int incomingCount;
+
+  const StaticFormLinksResponse({
+    this.baseUrl = 'https://dekorin.my.id',
+    required this.company,
+    this.brands = const [],
+    this.incomingCount = 0,
+  });
+
+  factory StaticFormLinksResponse.fromJson(Map<String, dynamic> json) {
+    final compRaw = json['company'] as Map<String, dynamic>? ?? <String, dynamic>{};
+    final brandsRaw = json['brands'] as List<dynamic>? ?? const [];
+    return StaticFormLinksResponse(
+      baseUrl: json['base_url'] as String? ?? 'https://dekorin.my.id',
+      company: StaticFormLinkItem.fromJson(compRaw),
+      brands: brandsRaw
+          .whereType<Map<String, dynamic>>()
+          .map(StaticFormLinkItem.fromJson)
+          .toList(),
+      incomingCount: (json['incoming_count'] as num?)?.toInt() ?? 0,
     );
   }
 }

@@ -213,6 +213,7 @@ class AgendaItem {
     this.formToken = '',
     this.formStatus = 'pending',
     this.isFormDraft = false,
+    this.orderSource = 'manual',
     this.dpAmount = 0.0,
     this.notes = '',
     this.clientForm,
@@ -253,6 +254,7 @@ class AgendaItem {
   final String formToken;
   final String formStatus; // 'pending', 'filled'
   final bool isFormDraft;
+  final String orderSource;
   final double dpAmount;
   final String notes;
   final ClientFormModel? clientForm;
@@ -264,6 +266,7 @@ class AgendaItem {
   bool get isPaidOff => paymentStatus.toLowerCase() == 'paid';
   bool get isEventCompleted => status.toLowerCase() == 'completed';
   bool get isCancelled => status.toLowerCase() == 'cancelled';
+  bool get isIncomingOrder => isFormDraft && formStatus.toLowerCase() == 'filled';
   bool get hasPackage => packageId.trim().isNotEmpty || packagePrice > 0;
   bool get isStandaloneModel => !hasPackage && (modelId.trim().isNotEmpty || modelName.trim().isNotEmpty);
   String get displayPackageOrModelTitle {
@@ -423,6 +426,7 @@ class AgendaItem {
     String? formToken,
     String? formStatus,
     bool? isFormDraft,
+    String? orderSource,
     double? dpAmount,
     String? notes,
     ClientFormModel? clientForm,
@@ -461,6 +465,7 @@ class AgendaItem {
       formToken: formToken ?? this.formToken,
       formStatus: formStatus ?? this.formStatus,
       isFormDraft: isFormDraft ?? this.isFormDraft,
+      orderSource: orderSource ?? this.orderSource,
       dpAmount: dpAmount ?? this.dpAmount,
       notes: notes ?? this.notes,
       clientForm: clientForm ?? this.clientForm,
@@ -550,6 +555,7 @@ class AgendaItem {
       formToken: json['form_token'] as String? ?? '',
       formStatus: json['form_status'] as String? ?? 'pending',
       isFormDraft: json['is_form_draft'] as bool? ?? false,
+      orderSource: json['order_source'] as String? ?? 'manual',
       dpAmount: parseDouble(json['dp_amount']),
       notes: json['notes'] as String? ?? '',
       clientForm: parsedForm,
@@ -593,6 +599,7 @@ class AgendaItem {
       'form_token': formToken,
       'form_status': formStatus,
       'is_form_draft': isFormDraft,
+      'order_source': orderSource,
       'dp_amount': dpAmount,
       'notes': notes,
       'accepted_partner_cost': acceptedPartnerCost,

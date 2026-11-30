@@ -30,11 +30,34 @@ class ErrorLogService {
   final List<Map<String, String>> _breadcrumbs = [];
   final Map<String, DateTime> _recentKeys = {};
 
+  static const Set<String> _allowedWebHosts = {
+    'app.dekorin.my.id',
+    'dekorin.my.id',
+    'www.dekorin.my.id',
+    'localhost',
+    '127.0.0.1',
+  };
+
+  /// Memformat versi dan build number agar tidak menghasilkan '+' jika metadata gagal dimuat.
+  static String formatAppVersion(String version, String buildNumber) {
+    final v = version.trim();
+    final b = buildNumber.trim();
+    if (v.isEmpty) return 'unknown';
+    if (b.isEmpty) return v;
+    return '$v+$b';
+  }
+
+  /// Memastikan error logging Web hanya dikirim dari host resmi Dekorin atau localhost.
+  static bool isAllowedWebHost(String host) {
+    final normalized = host.trim().toLowerCase();
+    return _allowedWebHosts.contains(normalized);
+  }
+
   /// Inisialisasi versi aplikasi dan kirim ulang antrean log offline yang tertunda.
   Future<void> initialize() async {
     try {
       final info = await PackageInfo.fromPlatform();
-      _appVersion = '${info.version}+${info.buildNumber}';
+      _appVersion = formatAppVersion(info.version, info.buildNumber);
     } catch (_) {
       _appVersion = 'unknown';
     }
@@ -73,6 +96,9 @@ class ErrorLogService {
     String? extraContext,
   }) async {
     if (!kReleaseMode && !enableInDebug) {
+      return;
+    }
+    if (kIsWeb && !isAllowedWebHost(Uri.base.host)) {
       return;
     }
 
@@ -114,6 +140,7 @@ class ErrorLogService {
   /// Mengirim ulang log yang tersimpan di SharedPreferences saat sebelumnya offline.
   Future<void> flushPendingLogs() async {
     if ((!kReleaseMode && !enableInDebug) || _isFlushing) return;
+    if (kIsWeb && !isAllowedWebHost(Uri.base.host)) return;
     _isFlushing = true;
     try {
       final prefs = await SharedPreferences.getInstance();

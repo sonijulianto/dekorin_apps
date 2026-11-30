@@ -4,6 +4,7 @@ import 'package:flutter_svg/flutter_svg.dart';
 import 'package:intl/intl.dart';
 
 import 'package:dekorin_apps/config/theme/app_theme.dart';
+import 'package:dekorin_apps/data/services/agenda_service.dart';
 import 'package:dekorin_apps/data/services/chat_service.dart';
 import 'package:dekorin_apps/data/services/collaboration_service.dart';
 import 'package:dekorin_apps/domain/models/agenda.dart';
@@ -14,7 +15,7 @@ import 'package:dekorin_apps/ui/features/agenda/views/agenda_chat_view.dart';
 import 'package:dekorin_apps/ui/features/agenda/views/agenda_detail_view.dart';
 import 'package:dekorin_apps/ui/features/agenda/views/collaboration_invitations_view.dart';
 import 'package:dekorin_apps/ui/features/agenda/views/create_agenda_sheet.dart';
-import 'package:dekorin_apps/ui/features/agenda/views/pending_links_sheet.dart';
+import 'package:dekorin_apps/ui/features/agenda/views/static_form_links_view.dart';
 import 'package:dekorin_apps/ui/features/login/view_models/global_auth_provider.dart';
 
 class AgendaView extends ConsumerWidget {
@@ -30,13 +31,14 @@ class AgendaView extends ConsumerWidget {
     );
   }
 
-  void _openPendingLinksSheet(BuildContext context, WidgetRef ref) {
-    showModalBottomSheet(
-      context: context,
-      isScrollControlled: true,
-      backgroundColor: Colors.transparent,
-      builder: (context) => const PendingLinksSheet(),
+  void _openStaticFormLinksView(BuildContext context, WidgetRef ref, {int initialTabIndex = 0}) {
+    Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (context) => StaticFormLinksView(initialTabIndex: initialTabIndex),
+      ),
     ).then((_) {
+      ref.invalidate(incomingOrdersCountProvider);
       ref.read(agendaViewModelProvider.notifier).refresh();
     });
   }
@@ -75,6 +77,8 @@ class AgendaView extends ConsumerWidget {
     final filterState = ref.watch(agendaFilterProvider);
     final incomingPendingCount =
         ref.watch(incomingCollaborationsProvider).valueOrNull?.pendingCount ?? 0;
+    final incomingOrdersCount =
+        ref.watch(incomingOrdersCountProvider).valueOrNull ?? 0;
 
     return Scaffold(
       appBar: AppBar(
@@ -97,12 +101,16 @@ class AgendaView extends ConsumerWidget {
                         : AppColors.primaryGold.withValues(alpha: 0.12),
                     borderRadius: BorderRadius.circular(10),
                   ),
-                  child: Icon(
-                    Icons.handshake_outlined,
-                    size: 20,
-                    color: incomingPendingCount > 0
-                        ? AppColors.secondaryGold
-                        : AppTheme.textDark,
+                  child: SvgPicture.asset(
+                    'assets/icons/handshake.svg',
+                    width: 20,
+                    height: 20,
+                    colorFilter: ColorFilter.mode(
+                      incomingPendingCount > 0
+                          ? AppColors.secondaryGold
+                          : AppTheme.textDark,
+                      BlendMode.srcIn,
+                    ),
                   ),
                 ),
                 if (incomingPendingCount > 0)
@@ -141,14 +149,43 @@ class AgendaView extends ConsumerWidget {
           ),
           if (user?.canCreateAgenda ?? true)
             IconButton(
-              tooltip: 'Link Form Client',
-              icon: SvgPicture.asset(
-                'assets/icons/share.svg',
-                width: 21,
-                height: 21,
-                colorFilter: const ColorFilter.mode(AppTheme.primaryGold, BlendMode.srcIn),
+              tooltip: 'Link Form Static',
+              icon: Stack(
+                clipBehavior: Clip.none,
+                children: [
+                  SvgPicture.asset(
+                    'assets/icons/share.svg',
+                    width: 21,
+                    height: 21,
+                    colorFilter: const ColorFilter.mode(AppTheme.primaryGold, BlendMode.srcIn),
+                  ),
+                  if (incomingOrdersCount > 0)
+                    Positioned(
+                      right: -6,
+                      top: -6,
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 1),
+                        decoration: BoxDecoration(
+                          color: AppColors.errorRed,
+                          borderRadius: BorderRadius.circular(10),
+                        ),
+                        child: Text(
+                          '$incomingOrdersCount',
+                          style: AppTypography.caption.copyWith(
+                            color: Colors.white,
+                            fontSize: 10,
+                            fontWeight: FontWeight.bold,
+                          ),
+                        ),
+                      ),
+                    ),
+                ],
               ),
-              onPressed: () => _openPendingLinksSheet(context, ref),
+              onPressed: () => _openStaticFormLinksView(
+                context,
+                ref,
+                initialTabIndex: incomingOrdersCount > 0 ? 1 : 0,
+              ),
             ),
           IconButton(
             tooltip: 'Kalender Agenda',

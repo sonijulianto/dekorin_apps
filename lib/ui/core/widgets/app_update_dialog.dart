@@ -9,6 +9,7 @@ import 'package:dekorin_apps/config/theme/app_colors.dart';
 import 'package:dekorin_apps/config/theme/app_typography.dart';
 import 'package:dekorin_apps/data/models/app_version_info.dart';
 import 'package:dekorin_apps/data/services/app_update_service.dart';
+import 'package:dekorin_apps/data/services/shorebird_update_service.dart';
 import 'package:dekorin_apps/ui/core/widgets/loading_overlay_dialog.dart';
 
 /// Dialog konfirmasi & proses In-App Update Dekorin
@@ -348,7 +349,7 @@ class AppUpdateChecker {
       }
 
       if (latest != null && latest.isUpdateAvailable(currentBuild)) {
-        // Tampilkan dialog update
+        // Tampilkan dialog update APK mayor/native
         final isForce = latest.isForceRequired(currentBuild);
         showDialog(
           context: context,
@@ -356,19 +357,48 @@ class AppUpdateChecker {
           builder: (dialogCtx) =>
               AppUpdateDialog(info: latest, currentVersion: currentVersion, currentBuildNumber: currentBuild),
         );
-      } else if (showToastIfLatest) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            backgroundColor: AppColors.primaryDark,
-            content: Text(
-              'Aplikasi Dekorin sudah menggunakan versi terbaru (v$currentVersion).',
-              style: AppTypography.bodyMedium.copyWith(color: Colors.white),
+      } else {
+        // Cek patch OTA Shorebird jika versi APK sudah sejajar
+        final patchResult = await ShorebirdUpdateService.checkAndDownloadPatch();
+        if (!context.mounted) {
+          _isChecking = false;
+          return;
+        }
+
+        if (patchResult == ShorebirdPatchResult.downloaded ||
+            patchResult == ShorebirdPatchResult.restartRequired) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(
+              backgroundColor: AppColors.secondaryGold,
+              content: Text(
+                'Pembaruan patch berhasil diunduh. Tutup & buka ulang aplikasi untuk menerapkan.',
+                style: AppTypography.bodyMedium.copyWith(color: Colors.white),
+              ),
+              duration: const Duration(seconds: 5),
+              behavior: SnackBarBehavior.floating,
+              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
             ),
-            duration: const Duration(seconds: 3),
-            behavior: SnackBarBehavior.floating,
-            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
-          ),
-        );
+          );
+        } else if (showToastIfLatest) {
+          final patchNumber = await ShorebirdUpdateService.readCurrentPatchNumber();
+          if (!context.mounted) {
+            _isChecking = false;
+            return;
+          }
+          final patchSuffix = patchNumber != null ? ' (Patch #$patchNumber)' : '';
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(
+              backgroundColor: AppColors.primaryDark,
+              content: Text(
+                'Aplikasi Dekorin sudah menggunakan versi terbaru (v$currentVersion$patchSuffix).',
+                style: AppTypography.bodyMedium.copyWith(color: Colors.white),
+              ),
+              duration: const Duration(seconds: 3),
+              behavior: SnackBarBehavior.floating,
+              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+            ),
+          );
+        }
       }
     } catch (e) {
       debugPrint('AppUpdateChecker error: $e');

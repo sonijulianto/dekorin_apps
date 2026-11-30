@@ -47,6 +47,8 @@ class ApiEndpoint {
   static const String formConfig = '/company/form-config';
   static const String formConfigTemplates = '/company/form-config/templates';
   static const String resetFormConfig = '/company/form-config/reset';
+  static const String staticFormLinks = '/company/static-form-links';
+  static const String staticFormSettings = '/company/static-form-settings';
 
   // ── Dashboard & Expenses ──────────────────────────────────
   static const String dashboardSummary = '/dashboard/summary';
@@ -59,6 +61,7 @@ class ApiEndpoint {
   static const String agendas = '/agendas';
   static const String generateAgendaLink = '/agendas/generate-link';
   static const String pendingAgendaLinks = '/agendas/pending-links';
+  static const String incomingOrders = '/agendas/incoming-orders';
   static const String packages = '/packages';
   static const String reorderPackages = '/packages/reorder';
   static const String decorationModels = '/decoration-models';

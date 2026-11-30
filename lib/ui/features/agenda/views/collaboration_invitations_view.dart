@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_svg/flutter_svg.dart';
 import 'package:intl/intl.dart';
 import 'package:url_launcher/url_launcher.dart';
 
@@ -141,7 +142,12 @@ class _CollaborationInvitationsViewState
                 child: Column(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    Icon(Icons.handshake_outlined, size: 52, color: Colors.grey.shade400),
+                    SvgPicture.asset(
+                      'assets/icons/handshake.svg',
+                      width: 52,
+                      height: 52,
+                      colorFilter: ColorFilter.mode(Colors.grey.shade400, BlendMode.srcIn),
+                    ),
                     const SizedBox(height: 12),
                     Text('Belum ada undangan kolaborasi', style: AppTypography.titleMedium),
                     const SizedBox(height: 4),
