@@ -4,6 +4,11 @@ import 'package:flutter/foundation.dart'
 
 /// Konfigurasi Firebase untuk Android & Web (`dekorin-app`).
 class DefaultFirebaseOptions {
+  static bool get isSupportedOnCurrentPlatform {
+    if (kIsWeb) return true;
+    return defaultTargetPlatform == TargetPlatform.android;
+  }
+
   static FirebaseOptions get currentPlatform {
     if (kIsWeb) {
       return web;

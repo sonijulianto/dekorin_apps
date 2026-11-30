@@ -10,6 +10,7 @@ import 'package:dekorin_apps/firebase_options.dart';
 
 @pragma('vm:entry-point')
 Future<void> firebaseMessagingBackgroundHandler(RemoteMessage message) async {
+  if (!DefaultFirebaseOptions.isSupportedOnCurrentPlatform) return;
   try {
     await Firebase.initializeApp(options: DefaultFirebaseOptions.currentPlatform);
   } catch (_) {}
@@ -37,7 +38,7 @@ class PushNotificationService {
   );
 
   Future<void> initialize() async {
-    if (_initialized) return;
+    if (_initialized || !DefaultFirebaseOptions.isSupportedOnCurrentPlatform) return;
     try {
       await Firebase.initializeApp(
         options: DefaultFirebaseOptions.currentPlatform,
