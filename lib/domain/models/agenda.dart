@@ -263,7 +263,13 @@ class AgendaItem {
   final double pendingPartnerCost;
   final DateTime? createdAt;
 
-  bool get isPaidOff => paymentStatus.toLowerCase() == 'paid';
+  bool get isPaidOff {
+    final total = calculatedTotalPrice;
+    if (total > 0) {
+      return calculatedRemainingPayment <= 0;
+    }
+    return paymentStatus.toLowerCase() == 'paid';
+  }
   bool get isEventCompleted => status.toLowerCase() == 'completed';
   bool get isCancelled => status.toLowerCase() == 'cancelled';
   bool get isIncomingOrder => isFormDraft && formStatus.toLowerCase() == 'filled';
@@ -374,10 +380,12 @@ class AgendaItem {
   }
 
   double get calculatedDecorSubtotal {
-    if (clientForm != null && clientForm!.totalPrice > 0) {
+    final pkgPrice = effectivePackagePrice;
+    final addonsPrice = effectiveAddonsPrice;
+    if (pkgPrice == 0 && addonsPrice == 0 && clientForm != null && clientForm!.totalPrice > 0) {
       return modelAdditionalPrice + clientForm!.totalPrice;
     }
-    return effectivePackagePrice + modelAdditionalPrice + effectiveAddonsPrice;
+    return pkgPrice + modelAdditionalPrice + addonsPrice;
   }
 
   double get calculatedDiscountAmount => calculateDiscountAmount(

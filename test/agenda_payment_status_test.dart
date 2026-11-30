@@ -182,4 +182,66 @@ void main() {
       expect(result, isNull);
     });
   });
+
+  group('AgendaItem payment consistency with notes addons', () {
+    const sampleAddonNotes =
+        '[Item Tambahan / Addon]:\n- Bunga Segar (Rp 270.000)\n- Kursi Tiffany (2x Rp 150.000 = Rp 300.000)';
+
+    test('isPaidOff is false when paymentStatus is paid but remaining payment > 0', () {
+      final item = AgendaItem(
+        id: 'agd_stale_paid',
+        clientName: 'Klien Akad',
+        backdropTitle: 'Akad',
+        eventDateTime: DateTime(2026, 11, 30, 10, 0),
+        mapsUrl: '',
+        packageId: 'pkg_1',
+        packageName: 'full package akad',
+        packagePrice: 4100000,
+        transportFee: 670000,
+        dpAmount: 4770000,
+        paymentStatus: 'paid',
+        notes: sampleAddonNotes,
+      );
+
+      expect(item.calculatedDecorSubtotal, 4670000);
+      expect(item.calculatedTotalPrice, 5340000);
+      expect(item.calculatedRemainingPayment, 570000);
+      expect(item.isPaidOff, isFalse);
+
+      final fullyPaid = item.copyWith(dpAmount: 5340000);
+      expect(fullyPaid.calculatedRemainingPayment, 0);
+      expect(fullyPaid.isPaidOff, isTrue);
+    });
+
+    test('calculatedDecorSubtotal includes notes addons even when clientForm has totalPrice with addonsPrice == 0', () {
+      final item = AgendaItem(
+        id: 'agd_form_notes',
+        clientName: 'Klien Form',
+        backdropTitle: 'Akad',
+        eventDateTime: DateTime(2026, 11, 30, 10, 0),
+        mapsUrl: '',
+        packageId: 'pkg_1',
+        packageName: 'full package akad',
+        packagePrice: 4100000,
+        transportFee: 670000,
+        notes: sampleAddonNotes,
+        clientForm: ClientFormModel(
+          id: 'cf_1',
+          agendaId: 'agd_form_notes',
+          eventAddress: 'Jl. Mawar No. 1',
+          decorationTheme: 'Rustic',
+          colorPreference: 'Putih Gold',
+          referencePhotoUrl: '',
+          specialRequests: '',
+          packagePrice: 4100000,
+          addonsPrice: 0,
+          totalPrice: 4100000,
+        ),
+      );
+
+      expect(item.effectiveAddonsPrice, 570000);
+      expect(item.calculatedDecorSubtotal, 4670000);
+      expect(item.calculatedTotalPrice, 5340000);
+    });
+  });
 }
