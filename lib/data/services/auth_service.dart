@@ -146,6 +146,52 @@ class AuthService {
     );
   }
 
+  /// Meminta pengiriman kode OTP 6 digit ke WhatsApp untuk reset password.
+  /// Mengembalikan durasi cooldown (detik) sebelum boleh meminta ulang.
+  Future<int> requestForgotPasswordOtp({required String phone}) async {
+    final responseData = await ApiClient.post(
+      ApiEndpoint.forgotPasswordRequestOtp,
+      body: {'phone': phone.trim()},
+      withToken: false,
+    );
+    if (responseData is Map && responseData['cooldown'] is num) {
+      return (responseData['cooldown'] as num).toInt();
+    }
+    return 60;
+  }
+
+  /// Memverifikasi apakah kode OTP yang dimasukkan valid dan belum kedaluwarsa.
+  Future<void> verifyForgotPasswordOtp({
+    required String phone,
+    required String otp,
+  }) async {
+    await ApiClient.post(
+      ApiEndpoint.forgotPasswordVerifyOtp,
+      body: {
+        'phone': phone.trim(),
+        'otp': otp.trim(),
+      },
+      withToken: false,
+    );
+  }
+
+  /// Mereset password menggunakan kode OTP WhatsApp yang valid.
+  Future<void> resetPasswordWithOtp({
+    required String phone,
+    required String otp,
+    required String newPassword,
+  }) async {
+    await ApiClient.post(
+      ApiEndpoint.forgotPasswordReset,
+      body: {
+        'phone': phone.trim(),
+        'otp': otp.trim(),
+        'new_password': newPassword,
+      },
+      withToken: false,
+    );
+  }
+
   // ── Manajemen Tim / Pengguna ─────────────────────────────────────────
 
   /// Mengambil daftar semua anggota tim dalam perusahaan

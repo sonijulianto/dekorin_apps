@@ -41,4 +41,30 @@ class AuthRepositoryImpl implements AuthRepository {
       newPassword: newPassword,
     );
   }
+
+  @override
+  Future<int> requestForgotPasswordOtp({required String phone}) {
+    return _authService.requestForgotPasswordOtp(phone: phone);
+  }
+
+  @override
+  Future<void> verifyForgotPasswordOtp({
+    required String phone,
+    required String otp,
+  }) {
+    return _authService.verifyForgotPasswordOtp(phone: phone, otp: otp);
+  }
+
+  @override
+  Future<void> resetPasswordWithOtp({
+    required String phone,
+    required String otp,
+    required String newPassword,
+  }) {
+    return _authService.resetPasswordWithOtp(
+      phone: phone,
+      otp: otp,
+      newPassword: newPassword,
+    );
+  }
 }

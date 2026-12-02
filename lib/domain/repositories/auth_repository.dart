@@ -14,4 +14,20 @@ abstract class AuthRepository {
     required String currentPassword,
     required String newPassword,
   });
+
+  /// Mengirimkan OTP reset password ke nomor WhatsApp terdaftar
+  Future<int> requestForgotPasswordOtp({required String phone});
+
+  /// Memverifikasi kode OTP reset password
+  Future<void> verifyForgotPasswordOtp({
+    required String phone,
+    required String otp,
+  });
+
+  /// Mereset password dengan kode OTP WhatsApp yang valid
+  Future<void> resetPasswordWithOtp({
+    required String phone,
+    required String otp,
+    required String newPassword,
+  });
 }

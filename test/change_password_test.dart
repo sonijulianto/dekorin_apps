@@ -35,6 +35,28 @@ class FakeAuthRepository implements AuthRepository {
     lastCurrentPassword = currentPassword;
     lastNewPassword = newPassword;
   }
+
+  @override
+  Future<int> requestForgotPasswordOtp({required String phone}) async {
+    throw UnimplementedError();
+  }
+
+  @override
+  Future<void> verifyForgotPasswordOtp({
+    required String phone,
+    required String otp,
+  }) async {
+    throw UnimplementedError();
+  }
+
+  @override
+  Future<void> resetPasswordWithOtp({
+    required String phone,
+    required String otp,
+    required String newPassword,
+  }) async {
+    throw UnimplementedError();
+  }
 }
 
 void main() {

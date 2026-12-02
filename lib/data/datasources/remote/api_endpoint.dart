@@ -25,6 +25,9 @@ class ApiEndpoint {
   static const String registerCouple = '/auth/register-couple';
   static const String registerVendor = '/auth/register-vendor';
   static const String changePassword = '/auth/change-password';
+  static const String forgotPasswordRequestOtp = '/auth/forgot-password/request-otp';
+  static const String forgotPasswordVerifyOtp = '/auth/forgot-password/verify-otp';
+  static const String forgotPasswordReset = '/auth/forgot-password/reset';
 
   // ── Couple / Calon Pengantin & Direktori Vendor ───────────
   static const String couplePlan = '/couple/plan';

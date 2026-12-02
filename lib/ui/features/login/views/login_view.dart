@@ -6,6 +6,7 @@ import 'package:dekorin_apps/config/theme/app_theme.dart';
 import 'package:dekorin_apps/ui/core/widgets/app_update_dialog.dart';
 import 'package:dekorin_apps/ui/core/widgets/dekorin_text_field.dart';
 import 'package:dekorin_apps/ui/features/login/view_models/login_view_model.dart';
+import 'package:dekorin_apps/ui/features/login/views/forgot_password_view.dart';
 import 'package:dekorin_apps/ui/features/login/views/register_company_view.dart';
 
 /// Login screen for the Dekorin app.
@@ -115,6 +116,41 @@ class _LoginViewState extends ConsumerState<LoginView> {
                     ),
                   ),
                   const SizedBox(height: 8),
+
+                  // --- Lupa Password Link ---
+                  Align(
+                    alignment: Alignment.centerRight,
+                    child: TextButton(
+                      onPressed: state.isLoading
+                          ? null
+                          : () async {
+                              final resetPhone = await Navigator.push<String>(
+                                context,
+                                MaterialPageRoute(
+                                  builder: (_) => ForgotPasswordView(
+                                    initialPhone: _phoneController.text.trim(),
+                                  ),
+                                ),
+                              );
+                              if (resetPhone != null && resetPhone.isNotEmpty && mounted) {
+                                _phoneController.text = resetPhone;
+                                _passwordController.clear();
+                              }
+                            },
+                      style: TextButton.styleFrom(
+                        padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 4),
+                        minimumSize: Size.zero,
+                        tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                      ),
+                      child: Text(
+                        'Lupa Password?',
+                        style: AppTypography.labelMedium.copyWith(
+                          color: AppColors.primaryGold,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                    ),
+                  ),
 
                   // --- Error Message ---
                   if (state.errorMessage != null) ...[
