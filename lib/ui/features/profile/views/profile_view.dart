@@ -5,6 +5,7 @@ import 'package:flutter_svg/flutter_svg.dart';
 
 import 'package:dekorin_apps/config/theme/app_colors.dart';
 import 'package:dekorin_apps/config/theme/app_typography.dart';
+import 'package:dekorin_apps/data/models/app_version_info.dart';
 import 'package:dekorin_apps/data/services/app_update_service.dart';
 import 'package:dekorin_apps/data/services/company_service.dart';
 import 'package:dekorin_apps/domain/models/company_profile.dart';
@@ -411,24 +412,58 @@ class ProfileView extends ConsumerWidget {
                 side: const BorderSide(color: AppColors.borderLight),
               ),
               clipBehavior: Clip.antiAlias,
-              child: FutureBuilder<String>(
-                future: AppUpdateService.getCurrentVersionName(),
+              child: FutureBuilder<({String version, int build, AppVersionInfo? latest})>(
+                future: () async {
+                  final version = await AppUpdateService.getCurrentVersionName();
+                  final build = await AppUpdateService.getCurrentBuildNumber();
+                  final latest = kIsWeb ? null : await AppUpdateService.getLatestVersion();
+                  return (version: version, build: build, latest: latest);
+                }(),
                 builder: (context, snapshot) {
-                  final versionStr = snapshot.data ?? '1.0.0';
+                  final versionStr = snapshot.data?.version ?? '1.0.0';
+                  final buildNum = snapshot.data?.build ?? 1;
+                  final latest = snapshot.data?.latest;
+                  final hasNewVersion = !kIsWeb && latest != null && latest.isUpdateAvailable(buildNum);
                   return ListTile(
                     leading: Container(
                       padding: const EdgeInsets.all(8),
                       decoration: BoxDecoration(color: AppColors.goldLight, borderRadius: BorderRadius.circular(10)),
                       child: const Icon(Icons.system_update_rounded, color: AppColors.primaryGold, size: 22),
                     ),
-                    title: Text(
-                      kIsWeb ? 'Versi Web App' : 'Periksa Pembaruan',
-                      style: AppTypography.titleSmall,
+                    title: Row(
+                      children: [
+                        Flexible(
+                          child: Text(
+                            kIsWeb ? 'Versi Web App' : 'Cek Versi Terbaru',
+                            style: AppTypography.titleSmall,
+                          ),
+                        ),
+                        if (hasNewVersion) ...[
+                          const SizedBox(width: 8),
+                          Container(
+                            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+                            decoration: BoxDecoration(
+                              color: AppColors.primaryGold,
+                              borderRadius: BorderRadius.circular(999),
+                            ),
+                            child: Text(
+                              'v${latest.versionName}',
+                              style: AppTypography.caption.copyWith(
+                                color: Colors.white,
+                                fontSize: 10,
+                                fontWeight: FontWeight.bold,
+                              ),
+                            ),
+                          ),
+                        ],
+                      ],
                     ),
                     subtitle: Text(
                       kIsWeb
                           ? 'Versi $versionStr (Selalu menggunakan versi web terbaru)'
-                          : 'Versi $versionStr (Ketuk untuk cek pembaruan)',
+                          : (hasNewVersion
+                                ? 'Terpasang: v$versionStr • Tersedia v${latest.versionName} (Ketuk untuk update)'
+                                : 'Versi $versionStr (Ketuk untuk cek versi terbaru)'),
                       style: AppTypography.caption,
                     ),
                     trailing: kIsWeb ? null : const Icon(Icons.chevron_right, color: AppColors.textLight),

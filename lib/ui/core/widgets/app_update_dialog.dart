@@ -348,9 +348,11 @@ class AppUpdateChecker {
         return;
       }
 
-      if (latest != null && latest.isUpdateAvailable(currentBuild)) {
-        // Tampilkan dialog update APK mayor/native
-        final isForce = latest.isForceRequired(currentBuild);
+      final isForce = latest != null && latest.isForceRequired(currentBuild);
+      final hasNewVersion = latest != null && latest.isUpdateAvailable(currentBuild);
+
+      if (hasNewVersion && (isForce || showToastIfLatest)) {
+        // Auto-popup hanya muncul jika wajib (force). Saat cek manual dari Profile, tetap tampil meski opsional.
         showDialog(
           context: context,
           barrierDismissible: !isForce,
