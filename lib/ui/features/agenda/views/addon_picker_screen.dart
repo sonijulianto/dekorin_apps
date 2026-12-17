@@ -1,3 +1,4 @@
+import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
@@ -5,6 +6,7 @@ import 'package:intl/intl.dart';
 import 'package:dekorin_apps/config/theme/app_theme.dart';
 import 'package:dekorin_apps/data/services/master_service.dart';
 import 'package:dekorin_apps/domain/models/decoration_addon.dart';
+import 'package:dekorin_apps/ui/core/formatters/thousands_separator_input_formatter.dart';
 
 /// Model pembungkus untuk item tambahan beserta jumlah (kuantitas) yang dipesan.
 class SelectedAddonItem {
@@ -70,6 +72,250 @@ class _AddonPickerScreenState extends ConsumerState<AddonPickerScreen> {
     });
   }
 
+  Future<void> _showAddManualAddonDialog() async {
+    final formKey = GlobalKey<FormState>();
+    final nameController = TextEditingController();
+    final priceController = TextEditingController();
+    int qty = 1;
+    bool saveToMaster = false;
+    bool isSaving = false;
+
+    final result = await showDialog<SelectedAddonItem>(
+      context: context,
+      barrierDismissible: !isSaving,
+      builder: (dialogContext) {
+        return StatefulBuilder(
+          builder: (context, setDialogState) {
+            return AlertDialog(
+              backgroundColor: Colors.white,
+              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+              title: Text(
+                'Tambah Item Manual',
+                style: AppTypography.titleMedium.copyWith(fontWeight: FontWeight.bold),
+              ),
+              content: SingleChildScrollView(
+                child: Form(
+                  key: formKey,
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      TextFormField(
+                        controller: nameController,
+                        textCapitalization: TextCapitalization.words,
+                        style: AppTypography.bodyMedium,
+                        decoration: InputDecoration(
+                          labelText: 'Nama Item Tambahan',
+                          labelStyle: AppTypography.bodySmall,
+                          hintText: 'Mis. Kursi Tiffany, Lighting Tambahan',
+                          hintStyle: AppTypography.bodySmall.copyWith(color: AppTheme.textLight),
+                          filled: true,
+                          fillColor: AppTheme.backgroundLight,
+                          border: OutlineInputBorder(borderRadius: BorderRadius.circular(10)),
+                          contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
+                        ),
+                        validator: (val) {
+                          if (val == null || val.trim().isEmpty) {
+                            return 'Nama item wajib diisi';
+                          }
+                          return null;
+                        },
+                      ),
+                      const SizedBox(height: 12),
+                      TextFormField(
+                        controller: priceController,
+                        keyboardType: TextInputType.number,
+                        inputFormatters: [
+                          FilteringTextInputFormatter.digitsOnly,
+                          ThousandsSeparatorInputFormatter(),
+                        ],
+                        style: AppTypography.bodyMedium,
+                        decoration: InputDecoration(
+                          labelText: 'Harga Satuan',
+                          labelStyle: AppTypography.bodySmall,
+                          prefixText: 'Rp ',
+                          prefixStyle: AppTypography.bodyMedium.copyWith(fontWeight: FontWeight.w600),
+                          hintText: '0',
+                          hintStyle: AppTypography.bodySmall.copyWith(color: AppTheme.textLight),
+                          filled: true,
+                          fillColor: AppTheme.backgroundLight,
+                          border: OutlineInputBorder(borderRadius: BorderRadius.circular(10)),
+                          contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
+                        ),
+                        validator: (val) {
+                          final digits = (val ?? '').replaceAll(RegExp(r'[^0-9]'), '');
+                          final parsed = double.tryParse(digits) ?? 0;
+                          if (parsed <= 0) {
+                            return 'Harga satuan harus lebih dari 0';
+                          }
+                          return null;
+                        },
+                      ),
+                      const SizedBox(height: 14),
+                      Row(
+                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                        children: [
+                          Text(
+                            'Jumlah (Qty)',
+                            style: AppTypography.labelLarge.copyWith(fontWeight: FontWeight.w600),
+                          ),
+                          Container(
+                            height: 36,
+                            decoration: BoxDecoration(
+                              color: AppTheme.backgroundLight,
+                              borderRadius: BorderRadius.circular(10),
+                              border: Border.all(color: Colors.grey.shade300),
+                            ),
+                            child: Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                InkWell(
+                                  onTap: isSaving || qty <= 1
+                                      ? null
+                                      : () => setDialogState(() => qty -= 1),
+                                  borderRadius: const BorderRadius.horizontal(left: Radius.circular(9)),
+                                  child: Container(
+                                    width: 36,
+                                    height: 36,
+                                    alignment: Alignment.center,
+                                    child: Icon(
+                                      Icons.remove,
+                                      size: 16,
+                                      color: qty > 1 ? AppTheme.textDark : AppTheme.textLight,
+                                    ),
+                                  ),
+                                ),
+                                Container(
+                                  constraints: const BoxConstraints(minWidth: 36),
+                                  alignment: Alignment.center,
+                                  child: Text(
+                                    '$qty',
+                                    style: AppTypography.labelLarge.copyWith(fontWeight: FontWeight.bold),
+                                  ),
+                                ),
+                                InkWell(
+                                  onTap: isSaving ? null : () => setDialogState(() => qty += 1),
+                                  borderRadius: const BorderRadius.horizontal(right: Radius.circular(9)),
+                                  child: Container(
+                                    width: 36,
+                                    height: 36,
+                                    alignment: Alignment.center,
+                                    child: const Icon(Icons.add, size: 16, color: AppTheme.primaryGold),
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 8),
+                      CheckboxListTile(
+                        value: saveToMaster,
+                        onChanged: isSaving
+                            ? null
+                            : (val) => setDialogState(() => saveToMaster = val ?? false),
+                        activeColor: AppTheme.primaryGold,
+                        contentPadding: EdgeInsets.zero,
+                        controlAffinity: ListTileControlAffinity.leading,
+                        dense: true,
+                        title: Text(
+                          'Simpan juga ke katalog master',
+                          style: AppTypography.bodySmall.copyWith(
+                            color: AppTheme.textDark,
+                            fontWeight: FontWeight.w500,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+              actions: [
+                TextButton(
+                  onPressed: isSaving ? null : () => Navigator.of(dialogContext).pop(),
+                  child: Text(
+                    'Batal',
+                    style: AppTypography.labelLarge.copyWith(color: AppTheme.textLight),
+                  ),
+                ),
+                ElevatedButton(
+                  onPressed: isSaving
+                      ? null
+                      : () async {
+                          if (!(formKey.currentState?.validate() ?? false)) return;
+                          final name = nameController.text.trim();
+                          final digits = priceController.text.replaceAll(RegExp(r'[^0-9]'), '');
+                          final price = double.tryParse(digits) ?? 0.0;
+
+                          if (!saveToMaster) {
+                            final manualAddon = DecorationAddon(
+                              id: 'manual_${DateTime.now().microsecondsSinceEpoch}',
+                              name: name,
+                              price: price,
+                            );
+                            Navigator.of(dialogContext).pop(
+                              SelectedAddonItem(addon: manualAddon, quantity: qty),
+                            );
+                            return;
+                          }
+
+                          setDialogState(() => isSaving = true);
+                          try {
+                            final created = await ref.read(masterServiceProvider).createAddon(
+                                  name: name,
+                                  price: price,
+                                );
+                            ref.invalidate(addonsProvider);
+                            if (dialogContext.mounted) {
+                              Navigator.of(dialogContext).pop(
+                                SelectedAddonItem(addon: created, quantity: qty),
+                              );
+                            }
+                          } catch (e) {
+                            if (dialogContext.mounted) {
+                              setDialogState(() => isSaving = false);
+                              ScaffoldMessenger.of(dialogContext).showSnackBar(
+                                SnackBar(
+                                  content: Text(
+                                    'Gagal menyimpan ke katalog master: $e',
+                                    style: AppTypography.bodySmall.copyWith(color: Colors.white),
+                                  ),
+                                  backgroundColor: AppTheme.errorRed,
+                                ),
+                              );
+                            }
+                          }
+                        },
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: AppTheme.primaryGold,
+                    foregroundColor: Colors.white,
+                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+                  ),
+                  child: isSaving
+                      ? const SizedBox(
+                          width: 18,
+                          height: 18,
+                          child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white),
+                        )
+                      : Text('Tambahkan', style: AppTypography.button.copyWith(fontSize: 13)),
+                ),
+              ],
+            );
+          },
+        );
+      },
+    );
+
+    nameController.dispose();
+    priceController.dispose();
+
+    if (result != null && mounted) {
+      setState(() {
+        _selectedMap[result.addon.id] = result;
+      });
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final addonsAsync = ref.watch(addonsProvider);
@@ -89,9 +335,31 @@ class _AddonPickerScreenState extends ConsumerState<AddonPickerScreen> {
           onPressed: () => Navigator.of(context).pop(),
         ),
         title: Text(
-          'Pilih Item Tambahan (Addon)',
+          'Pilih Item Tambahan',
           style: AppTypography.titleLarge.copyWith(color: AppTheme.textDark, fontWeight: FontWeight.bold, fontSize: 18),
         ),
+        actions: [
+          Padding(
+            padding: const EdgeInsets.only(right: 12),
+            child: TextButton.icon(
+              onPressed: _showAddManualAddonDialog,
+              icon: const Icon(Icons.add, size: 18, color: AppTheme.primaryGold),
+              label: Text(
+                'Manual',
+                style: AppTypography.labelLarge.copyWith(
+                  color: AppTheme.primaryGold,
+                  fontWeight: FontWeight.bold,
+                  fontSize: 13,
+                ),
+              ),
+              style: TextButton.styleFrom(
+                backgroundColor: AppTheme.primaryGold.withValues(alpha: 0.1),
+                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+              ),
+            ),
+          ),
+        ],
         bottom: PreferredSize(
           preferredSize: const Size.fromHeight(1),
           child: Container(color: Colors.grey.shade100, height: 1),
@@ -172,7 +440,13 @@ class _AddonPickerScreenState extends ConsumerState<AddonPickerScreen> {
                 ),
               ),
               data: (addons) {
-                if (addons.isEmpty) {
+                final masterIds = addons.map((a) => a.id).toSet();
+                final manualAddons = _selectedMap.values
+                    .where((sel) => !masterIds.contains(sel.addon.id))
+                    .map((sel) => sel.addon)
+                    .toList();
+
+                if (addons.isEmpty && manualAddons.isEmpty) {
                   return Center(
                     child: Padding(
                       padding: const EdgeInsets.all(32),
@@ -198,7 +472,7 @@ class _AddonPickerScreenState extends ConsumerState<AddonPickerScreen> {
                           ),
                           const SizedBox(height: 8),
                           Text(
-                            'Anda belum menambahkan item tambahan di menu Kelola Addon (Profile).',
+                            'Belum ada katalog item tambahan. Ketuk tombol "+ Manual" di kanan atas untuk menambah item secara manual.',
                             textAlign: TextAlign.center,
                             style: AppTypography.bodyMedium.copyWith(fontSize: 13, color: AppTheme.textLight),
                           ),
@@ -209,14 +483,22 @@ class _AddonPickerScreenState extends ConsumerState<AddonPickerScreen> {
                 }
 
                 // Filter berdasarkan query pencarian
-                final filteredAddons = _searchQuery.isEmpty
+                final filteredMasterAddons = _searchQuery.isEmpty
                     ? addons
                     : addons.where((item) {
                         return item.name.toLowerCase().contains(_searchQuery) ||
                             item.description.toLowerCase().contains(_searchQuery);
                       }).toList();
 
-                if (filteredAddons.isEmpty) {
+                final filteredManualAddons = _searchQuery.isEmpty
+                    ? manualAddons
+                    : manualAddons.where((item) {
+                        return item.name.toLowerCase().contains(_searchQuery);
+                      }).toList();
+
+                final combinedAddons = [...filteredMasterAddons, ...filteredManualAddons];
+
+                if (combinedAddons.isEmpty) {
                   return Center(
                     child: Padding(
                       padding: const EdgeInsets.all(32),
@@ -235,7 +517,7 @@ class _AddonPickerScreenState extends ConsumerState<AddonPickerScreen> {
                           ),
                           const SizedBox(height: 6),
                           Text(
-                            'Tidak ada addon yang sesuai kata kunci "$_searchQuery"',
+                            'Tidak ada item tambahan yang sesuai kata kunci "$_searchQuery"',
                             textAlign: TextAlign.center,
                             style: AppTypography.bodyMedium.copyWith(fontSize: 13, color: AppTheme.textLight),
                           ),
@@ -253,15 +535,17 @@ class _AddonPickerScreenState extends ConsumerState<AddonPickerScreen> {
                     crossAxisSpacing: 12,
                     mainAxisSpacing: 12,
                   ),
-                  itemCount: filteredAddons.length,
+                  itemCount: combinedAddons.length,
                   itemBuilder: (context, index) {
-                    final addon = filteredAddons[index];
+                    final addon = combinedAddons[index];
                     final currentSelected = _selectedMap[addon.id];
                     final qty = currentSelected?.quantity ?? 0;
+                    final isManual = !masterIds.contains(addon.id);
 
                     return _AddonCardWithQty(
                       addon: addon,
                       quantity: qty,
+                      isManual: isManual,
                       currencyFormatter: currencyFormatter,
                       onAdd: () => _incrementQty(addon),
                       onRemove: () => _decrementQty(addon),
@@ -345,6 +629,7 @@ class _AddonCardWithQty extends StatelessWidget {
     required this.currencyFormatter,
     required this.onAdd,
     required this.onRemove,
+    this.isManual = false,
   });
 
   final DecorationAddon addon;
@@ -352,6 +637,7 @@ class _AddonCardWithQty extends StatelessWidget {
   final NumberFormat currencyFormatter;
   final VoidCallback onAdd;
   final VoidCallback onRemove;
+  final bool isManual;
 
   static const _cardColors = [
     Color(0xFFFFF8E7),
@@ -411,6 +697,26 @@ class _AddonCardWithQty extends StatelessWidget {
                       )
                     : _buildIllustration(bgColor, icon),
               ),
+              if (isManual)
+                Positioned(
+                  top: 8,
+                  left: 8,
+                  child: Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                    decoration: BoxDecoration(
+                      color: AppTheme.textDark.withValues(alpha: 0.78),
+                      borderRadius: BorderRadius.circular(12),
+                    ),
+                    child: Text(
+                      'Manual',
+                      style: AppTypography.caption.copyWith(
+                        color: Colors.white,
+                        fontSize: 10,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                  ),
+                ),
               if (isSelected)
                 Positioned(
                   top: 8,

@@ -22,8 +22,8 @@ class FormConfigView extends ConsumerStatefulWidget {
 
 class _FormConfigViewState extends ConsumerState<FormConfigView> {
   String _selectedBrandId = '';
-  String _selectedEventType = '';
-  String _selectedEventLabel = 'Umum (Default)';
+  String _selectedEventType = FormTemplateSummary.builtInDefaults.first.eventType;
+  String _selectedEventLabel = FormTemplateSummary.builtInDefaults.first.eventLabel;
   List<FormTemplateSummary> _templates = FormTemplateSummary.builtInDefaults;
   bool _isLoading = true;
   bool _isSaving = false;
@@ -84,9 +84,9 @@ class _FormConfigViewState extends ConsumerState<FormConfigView> {
       final fetchedTemplates = results[0] as List<FormTemplateSummary>;
       final cfg = results[1] as CompanyFormConfig;
       setState(() {
-        _templates = fetchedTemplates;
+        _templates = fetchedTemplates.isNotEmpty ? fetchedTemplates : FormTemplateSummary.builtInDefaults;
         if (!_templates.any((t) => t.eventType == _selectedEventType)) {
-          _selectedEventType = '';
+          _selectedEventType = _templates.first.eventType;
         }
         _selectedEventLabel = FormTemplateSummary.resolveLabel(_selectedEventType, cfg.eventLabel);
         _fields = _filterFieldsForCompany(cfg.fields);
@@ -340,8 +340,8 @@ class _FormConfigViewState extends ConsumerState<FormConfigView> {
             brandId: _selectedBrandId,
             eventType: tpl.eventType,
           );
-      _selectedEventType = '';
-      _selectedEventLabel = 'Umum (Default)';
+      _selectedEventType = FormTemplateSummary.builtInDefaults.first.eventType;
+      _selectedEventLabel = FormTemplateSummary.builtInDefaults.first.eventLabel;
       await _loadConfig();
     } catch (e) {
       if (!mounted) return;

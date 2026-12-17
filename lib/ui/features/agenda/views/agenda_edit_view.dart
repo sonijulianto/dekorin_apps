@@ -334,6 +334,8 @@ class _AgendaEditViewState extends ConsumerState<AgendaEditView> {
             selectedPackageId: _packageId.isNotEmpty ? _packageId : null,
             brandId: _brandId,
             brandName: brandLabel,
+            eventType: _eventType,
+            eventLabel: _eventLabel.isNotEmpty ? _eventLabel : FormTemplateSummary.resolveLabel(_eventType),
           ),
         ),
       );
@@ -741,7 +743,8 @@ class _AgendaEditViewState extends ConsumerState<AgendaEditView> {
                           child: DropdownButtonHideUnderline(
                             child: DropdownButton<String>(
                               isExpanded: true,
-                              value: _templates.any((t) => t.eventType == _eventType) ? _eventType : '',
+                              hint: Text('Pilih Jenis Acara', style: AppTypography.bodyMedium.copyWith(color: AppColors.textLight)),
+                              value: _templates.any((t) => t.eventType == _eventType) ? _eventType : null,
                               items: _templates
                                   .map(
                                     (t) => DropdownMenuItem<String>(

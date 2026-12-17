@@ -4,6 +4,7 @@ import 'package:flutter_svg/flutter_svg.dart';
 import 'package:intl/intl.dart';
 
 import 'package:dekorin_apps/config/theme/app_theme.dart';
+import 'package:dekorin_apps/ui/core/widgets/server_error_state_widget.dart';
 import 'package:dekorin_apps/data/services/agenda_service.dart';
 import 'package:dekorin_apps/data/services/chat_service.dart';
 import 'package:dekorin_apps/data/services/collaboration_service.dart';
@@ -301,28 +302,10 @@ class AgendaView extends ConsumerWidget {
                 );
               },
               loading: () => const AgendaShimmerLoading(),
-              error: (error, _) => Center(
-                child: Padding(
-                  padding: const EdgeInsets.all(24.0),
-                  child: Column(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: [
-                      const Icon(Icons.error_outline, size: 48, color: AppTheme.errorRed),
-                      const SizedBox(height: 12),
-                      Text(
-                        'Gagal memuat agenda:\n$error',
-                        textAlign: TextAlign.center,
-                        style: AppTypography.bodyMedium.copyWith(color: AppTheme.textDark),
-                      ),
-                      const SizedBox(height: 16),
-                      ElevatedButton(
-                        onPressed: () => ref.read(agendaViewModelProvider.notifier).refresh(),
-                        style: ElevatedButton.styleFrom(backgroundColor: AppTheme.primaryGold),
-                        child: Text('Coba Lagi', style: AppTypography.button),
-                      ),
-                    ],
-                  ),
-                ),
+              error: (error, _) => ServerErrorStateWidget(
+                error: error,
+                fallbackTitle: 'Gagal Memuat Agenda',
+                onRetry: () => ref.read(agendaViewModelProvider.notifier).refresh(),
               ),
             ),
           ),

@@ -3,10 +3,15 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 
 import 'package:dekorin_apps/config/theme/app_theme.dart';
+import 'package:dekorin_apps/data/services/agenda_service.dart';
 import 'package:dekorin_apps/data/services/chat_service.dart';
+import 'package:dekorin_apps/data/services/collaboration_service.dart';
+import 'package:dekorin_apps/data/services/connection_status_service.dart';
 import 'package:dekorin_apps/data/services/push_notification_service.dart';
 import 'package:dekorin_apps/ui/core/widgets/app_update_dialog.dart';
+import 'package:dekorin_apps/ui/core/widgets/connection_status_banner.dart';
 import 'package:dekorin_apps/ui/features/agenda/utils/agenda_category_config.dart';
+import 'package:dekorin_apps/ui/features/agenda/view_models/agenda_view_model.dart';
 import 'package:dekorin_apps/ui/features/agenda/view_models/invoice_template_provider.dart';
 import 'package:dekorin_apps/ui/features/agenda/views/agenda_view.dart';
 import 'package:dekorin_apps/ui/features/agenda/views/chat_inbox_view.dart';
@@ -14,6 +19,7 @@ import 'package:dekorin_apps/ui/features/ai_studio/views/ai_decor_studio_view.da
 import 'package:dekorin_apps/ui/features/couple/views/couple_invitation_view.dart';
 import 'package:dekorin_apps/ui/features/couple/views/couple_planner_view.dart';
 import 'package:dekorin_apps/ui/features/couple/views/couple_vendors_view.dart';
+import 'package:dekorin_apps/ui/features/dashboard/view_models/dashboard_view_model.dart';
 import 'package:dekorin_apps/ui/features/dashboard/views/dashboard_view.dart';
 import 'package:dekorin_apps/ui/features/login/view_models/global_auth_provider.dart';
 import 'package:dekorin_apps/ui/features/profile/views/profile_view.dart';
@@ -31,11 +37,28 @@ class _MainViewState extends ConsumerState<MainView> {
   @override
   void initState() {
     super.initState();
+    ConnectionStatusService.instance.addReconnectedListener(_refreshOnReconnect);
     WidgetsBinding.instance.addPostFrameCallback((_) {
       AppUpdateChecker.check(context);
       ref.read(invoiceTemplateProvider.notifier).syncFromServer();
       PushNotificationService.instance.consumePendingNotificationTap();
     });
+  }
+
+  @override
+  void dispose() {
+    ConnectionStatusService.instance.removeReconnectedListener(_refreshOnReconnect);
+    super.dispose();
+  }
+
+  void _refreshOnReconnect() {
+    if (!mounted) return;
+    ref.invalidate(dashboardViewModelProvider);
+    ref.invalidate(agendaViewModelProvider);
+    ref.invalidate(incomingOrdersCountProvider);
+    ref.invalidate(incomingCollaborationsProvider);
+    ref.invalidate(chatUnreadSummaryProvider);
+    ref.invalidate(chatRoomsProvider);
   }
 
   void _onItemTapped(int index) {
@@ -119,9 +142,16 @@ class _MainViewState extends ConsumerState<MainView> {
       onTap: () => FocusManager.instance.primaryFocus?.unfocus(),
       child: Scaffold(
         backgroundColor: const Color(0xFFF7F4EF),
-        body: IndexedStack(
-          index: currentIndex,
-          children: pages,
+        body: Column(
+          children: [
+            ConnectionStatusBanner(onReconnected: _refreshOnReconnect),
+            Expanded(
+              child: IndexedStack(
+                index: currentIndex,
+                children: pages,
+              ),
+            ),
+          ],
         ),
         bottomNavigationBar: Container(
           decoration: BoxDecoration(

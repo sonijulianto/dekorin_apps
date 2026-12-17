@@ -135,7 +135,6 @@ class FormTemplateSummary {
   final bool showPrice;
 
   static const List<FormTemplateSummary> builtInDefaults = [
-    FormTemplateSummary(eventType: '', eventLabel: 'Umum (Default)'),
     FormTemplateSummary(eventType: 'wedding', eventLabel: 'Wedding'),
     FormTemplateSummary(eventType: 'lamaran', eventLabel: 'Lamaran'),
     FormTemplateSummary(eventType: 'birthday', eventLabel: 'Ulang Tahun'),

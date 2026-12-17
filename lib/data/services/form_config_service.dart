@@ -15,10 +15,13 @@ class FormConfigService {
       final response = await ApiClient.get('${ApiEndpoint.formConfigTemplates}$query');
       final rawList = response['data'] as List<dynamic>? ?? [];
       if (rawList.isEmpty) return FormTemplateSummary.builtInDefaults;
-      return rawList
+      final parsed = rawList
           .whereType<Map<String, dynamic>>()
           .map(FormTemplateSummary.fromJson)
+          .where((t) => t.eventType.isNotEmpty)
           .toList();
+      if (parsed.isEmpty) return FormTemplateSummary.builtInDefaults;
+      return parsed;
     } catch (_) {
       return FormTemplateSummary.builtInDefaults;
     }

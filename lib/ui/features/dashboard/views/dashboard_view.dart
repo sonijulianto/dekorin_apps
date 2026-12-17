@@ -6,6 +6,7 @@ import 'package:image_picker/image_picker.dart';
 import 'package:intl/intl.dart';
 
 import 'package:dekorin_apps/config/theme/app_theme.dart';
+import 'package:dekorin_apps/ui/core/widgets/server_error_state_widget.dart';
 import 'package:dekorin_apps/data/services/collaboration_service.dart';
 import 'package:dekorin_apps/data/services/expense_service.dart';
 import 'package:dekorin_apps/domain/models/agenda.dart';
@@ -171,27 +172,10 @@ class DashboardView extends ConsumerWidget {
             ),
           ),
           loading: () => const DashboardShimmerLoading(),
-          error: (error, stack) => Center(
-            child: Padding(
-              padding: const EdgeInsets.all(24),
-              child: Column(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  const Icon(Icons.error_outline, color: AppTheme.errorRed, size: 48),
-                  const SizedBox(height: 16),
-                  Text(
-                    'Terjadi kesalahan:\n$error',
-                    style: AppTypography.bodyMedium,
-                    textAlign: TextAlign.center,
-                  ),
-                  const SizedBox(height: 16),
-                  ElevatedButton(
-                    onPressed: () => ref.read(dashboardViewModelProvider.notifier).refresh(),
-                    child: Text('Coba Lagi', style: AppTypography.button),
-                  ),
-                ],
-              ),
-            ),
+          error: (error, stack) => ServerErrorStateWidget(
+            error: error,
+            fallbackTitle: 'Gagal Memuat Dashboard',
+            onRetry: () => ref.read(dashboardViewModelProvider.notifier).refresh(),
           ),
         ),
       ),

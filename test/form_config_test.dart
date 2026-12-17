@@ -1,6 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
 
 import 'package:dekorin_apps/domain/models/agenda.dart';
+import 'package:dekorin_apps/domain/models/decoration_package.dart';
 import 'package:dekorin_apps/domain/models/form_config.dart';
 
 void main() {
@@ -74,6 +75,31 @@ void main() {
       expect(agenda.clientForm!.customAnswers.length, 1);
       expect(agenda.clientForm!.customAnswers.first.label, 'Jam Loading');
       expect(agenda.clientForm!.customAnswers.first.value, '22:00 WIB');
+    });
+
+    test('FormTemplateSummary.builtInDefaults excludes Umum and DecorationPackage filters by eventTypes', () {
+      expect(FormTemplateSummary.builtInDefaults.any((t) => t.eventType.isEmpty), isFalse);
+      expect(FormTemplateSummary.builtInDefaults.first.eventType, 'wedding');
+
+      final pkgAll = DecorationPackage.fromJson({
+        'id': 'pkg_1',
+        'name': 'Paket Umum',
+        'base_price': 800000,
+      });
+      expect(pkgAll.eventTypes, isEmpty);
+      expect(pkgAll.matchesEventType('lamaran'), isTrue);
+      expect(pkgAll.matchesEventType('wedding'), isTrue);
+
+      final pkgLamaran = DecorationPackage.fromJson({
+        'id': 'pkg_2',
+        'name': 'Paket Silver',
+        'base_price': 1100000,
+        'event_types': ['lamaran', 'aqiqah'],
+      });
+      expect(pkgLamaran.eventTypes, ['lamaran', 'aqiqah']);
+      expect(pkgLamaran.matchesEventType('lamaran'), isTrue);
+      expect(pkgLamaran.matchesEventType('aqiqah'), isTrue);
+      expect(pkgLamaran.matchesEventType('wedding'), isFalse);
     });
   });
 }

@@ -44,51 +44,9 @@ class AgendaService {
 
     final queryPath = queryParams.isNotEmpty ? '${ApiEndpoint.agendas}?${queryParams.join('&')}' : ApiEndpoint.agendas;
 
-    try {
-      final responseData = await ApiClient.get(queryPath);
-      final List<dynamic> data = responseData['data'] as List<dynamic>? ?? [];
-      return data.map((item) => AgendaItem.fromJson(item as Map<String, dynamic>)).toList();
-    } catch (_) {
-      // Jika jaringan gagal, berikan fallback contoh
-      final now = DateTime.now();
-      final mock = [
-        AgendaItem(
-          id: 'agd_001',
-          clientName: 'Rian & Nisa',
-          backdropTitle: 'The Engagement of Rian & Nisa',
-          eventDateTime: now.add(const Duration(days: 1, hours: 2)),
-          mapsUrl: 'https://maps.google.com/?q=-6.2088,106.8456',
-          packageId: 'pkg_02',
-          packageName: 'Paket Lamaran Rustic / Modern',
-          status: 'upcoming',
-          notes: 'Tema warna Sage Green & Cream.',
-        ),
-        AgendaItem(
-          id: 'agd_002',
-          clientName: 'Dimas & Sarah',
-          backdropTitle: 'Wedding Reception Dimas & Sarah',
-          eventDateTime: now.add(const Duration(days: 3, hours: 4)),
-          mapsUrl: 'https://maps.google.com/?q=-6.9175,107.6191',
-          packageId: 'pkg_03',
-          packageName: 'Paket Pernikahan Elegan Gold',
-          status: 'upcoming',
-          notes: 'Gedung Puri Ardhya Garini.',
-        ),
-      ];
-
-      if (startDate != null || endDate != null) {
-        return mock.where((agenda) {
-          if (startDate != null && agenda.eventDateTime.isBefore(DateTime(startDate.year, startDate.month, startDate.day))) {
-            return false;
-          }
-          if (endDate != null && agenda.eventDateTime.isAfter(DateTime(endDate.year, endDate.month, endDate.day, 23, 59, 59))) {
-            return false;
-          }
-          return true;
-        }).toList();
-      }
-      return mock;
-    }
+    final responseData = await ApiClient.get(queryPath);
+    final List<dynamic> data = responseData['data'] as List<dynamic>? ?? [];
+    return data.map((item) => AgendaItem.fromJson(item as Map<String, dynamic>)).toList();
   }
 
   /// Membuat agenda baru ke backend
@@ -547,6 +505,29 @@ class AgendaService {
   /// Menerima pesanan masuk ke dalam daftar Agenda aktif
   Future<AgendaItem> approveIncomingOrder(String agendaId) async {
     final responseData = await ApiClient.post('${ApiEndpoint.agendas}/$agendaId/approve-incoming');
+    final data = responseData['data'] as Map<String, dynamic>? ?? responseData;
+    return AgendaItem.fromJson(data);
+  }
+
+  /// Mengunggah PDF pola nama backdrop ke server (khusus Owner/Admin) agar Staf/Crew tinggal download.
+  Future<AgendaItem> uploadBackdropPatternPdf({
+    required String agendaId,
+    required List<int> pdfBytes,
+    required String filename,
+  }) async {
+    final responseData = await ApiClient.uploadRawBytes(
+      '${ApiEndpoint.agendas}/$agendaId/backdrop-pattern',
+      fileField: 'file',
+      bytes: pdfBytes,
+      filename: filename,
+    );
+    final data = responseData['data'] as Map<String, dynamic>? ?? responseData;
+    return AgendaItem.fromJson(data);
+  }
+
+  /// Menghapus PDF pola nama backdrop tersimpan dari agenda (khusus Owner/Admin).
+  Future<AgendaItem> deleteBackdropPattern(String agendaId) async {
+    final responseData = await ApiClient.delete('${ApiEndpoint.agendas}/$agendaId/backdrop-pattern');
     final data = responseData['data'] as Map<String, dynamic>? ?? responseData;
     return AgendaItem.fromJson(data);
   }

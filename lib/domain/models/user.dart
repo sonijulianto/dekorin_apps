@@ -106,6 +106,9 @@ class User {
   /// Akses mengelola profil usaha dekorasi & data perusahaan
   bool get canManageCompany => !isCouple && (isOwner || isAdmin);
 
+  /// Akses membuat, mengubah, dan menyimpan desain pola nama backdrop A4 (Khusus Owner & Admin)
+  bool get canDesignBackdropPattern => !isCouple && (isOwner || isAdmin);
+
   /// Akses ke AI Decor Studio & AI Assistant
   bool get canUseAiStudio => isOwner || can('ai.use_studio');
 

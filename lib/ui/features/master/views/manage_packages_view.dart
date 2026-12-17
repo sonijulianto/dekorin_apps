@@ -9,10 +9,12 @@ import 'package:dekorin_apps/config/theme/app_colors.dart';
 import 'package:dekorin_apps/config/theme/app_typography.dart';
 import 'package:dekorin_apps/data/datasources/remote/api_client.dart';
 import 'package:dekorin_apps/data/services/company_service.dart';
+import 'package:dekorin_apps/data/services/form_config_service.dart';
 import 'package:dekorin_apps/data/services/master_service.dart';
 import 'package:dekorin_apps/domain/models/company_profile.dart';
 import 'package:dekorin_apps/domain/models/decoration_model.dart';
 import 'package:dekorin_apps/domain/models/decoration_package.dart';
+import 'package:dekorin_apps/domain/models/form_config.dart';
 import 'package:dekorin_apps/domain/models/picked_image_data.dart';
 import 'package:dekorin_apps/ui/core/formatters/thousands_separator_input_formatter.dart';
 import 'package:dekorin_apps/ui/core/widgets/dekorin_text_field.dart';
@@ -351,6 +353,45 @@ class _ManagePackagesViewState extends ConsumerState<ManagePackagesView> {
                                       const SizedBox(height: 4),
                                       Text(pkg.description, style: AppTypography.caption, maxLines: 2, overflow: TextOverflow.ellipsis),
                                     ],
+                                    const SizedBox(height: 6),
+                                    Wrap(
+                                      spacing: 4,
+                                      runSpacing: 4,
+                                      children: pkg.eventTypes.isEmpty
+                                          ? [
+                                              Container(
+                                                padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                                                decoration: BoxDecoration(
+                                                  color: Colors.grey.shade100,
+                                                  borderRadius: BorderRadius.circular(6),
+                                                ),
+                                                child: Text(
+                                                  'Semua Acara',
+                                                  style: AppTypography.caption.copyWith(fontSize: 10, color: AppColors.textLight),
+                                                ),
+                                              ),
+                                            ]
+                                          : pkg.eventTypes
+                                              .map(
+                                                (et) => Container(
+                                                  padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                                                  decoration: BoxDecoration(
+                                                    color: AppColors.goldLight,
+                                                    borderRadius: BorderRadius.circular(6),
+                                                    border: Border.all(color: AppColors.primaryGold.withValues(alpha: 0.35)),
+                                                  ),
+                                                  child: Text(
+                                                    FormTemplateSummary.resolveLabel(et),
+                                                    style: AppTypography.caption.copyWith(
+                                                      fontSize: 10,
+                                                      fontWeight: FontWeight.w600,
+                                                      color: AppColors.secondaryGold,
+                                                    ),
+                                                  ),
+                                                ),
+                                              )
+                                              .toList(),
+                                    ),
                                   ],
                                 ),
                               ),
@@ -494,10 +535,12 @@ class _PackageFormSheetState extends ConsumerState<_PackageFormSheet> {
   PickedImageData? _selectedImage;
   late String _existingImageUrl;
   late String _selectedBrandId;
+  final Set<String> _selectedEventTypes = {};
   final List<_PackageModelItemEntry> _selectedModels = [];
 
   List<DecorationModel> _masterModels = const [];
   List<CompanyBrand> _brands = const [];
+  List<FormTemplateSummary> _eventTemplates = FormTemplateSummary.builtInDefaults;
   bool _isLoadingData = true;
   String? _loadError;
   bool _isSubmitting = false;
@@ -517,6 +560,9 @@ class _PackageFormSheetState extends ConsumerState<_PackageFormSheet> {
     _descController = TextEditingController(text: package?.description ?? '');
     _existingImageUrl = package?.imageUrl ?? '';
     _selectedBrandId = package?.brandId ?? (widget.initialFilterBrandId ?? '');
+    if (package != null) {
+      _selectedEventTypes.addAll(package.eventTypes.where((e) => e.trim().isNotEmpty));
+    }
 
     _loadDependencies();
   }
@@ -547,9 +593,11 @@ class _PackageFormSheetState extends ConsumerState<_PackageFormSheet> {
           ? ref.read(masterServiceProvider).getDecorationModels()
           : Future.value(const <DecorationModel>[]);
       final brandsFuture = ref.read(companyServiceProvider).getCompanyBrands();
-      await Future.wait([modelsFuture, brandsFuture]);
+      final templatesFuture = ref.read(formConfigServiceProvider).getFormTemplates(brandId: _selectedBrandId);
+      await Future.wait([modelsFuture, brandsFuture, templatesFuture]);
       final masterModels = await modelsFuture;
       final brands = await brandsFuture;
+      final templates = await templatesFuture;
       if (!mounted) return;
 
       final modelMap = {for (final m in masterModels) m.id: m};
@@ -579,6 +627,7 @@ class _PackageFormSheetState extends ConsumerState<_PackageFormSheet> {
       setState(() {
         _masterModels = masterModels;
         _brands = brands;
+        _eventTemplates = templates.isNotEmpty ? templates : FormTemplateSummary.builtInDefaults;
         _isLoadingData = false;
       });
     } catch (e) {
@@ -763,6 +812,7 @@ class _PackageFormSheetState extends ConsumerState<_PackageFormSheet> {
           description: _descController.text.trim(),
           basePrice: price,
           imageUrl: finalImageUrl,
+          eventTypes: _selectedEventTypes.toList(),
           packageModels: packageModelsPayload,
         );
       } else {
@@ -772,6 +822,7 @@ class _PackageFormSheetState extends ConsumerState<_PackageFormSheet> {
           description: _descController.text.trim(),
           basePrice: price,
           imageUrl: finalImageUrl,
+          eventTypes: _selectedEventTypes.toList(),
           packageModels: packageModelsPayload,
         );
       }
@@ -1008,6 +1059,67 @@ class _PackageFormSheetState extends ConsumerState<_PackageFormSheet> {
                                       setState(() {
                                         _selectedBrandId = b.id;
                                         _selectedModels.removeWhere((item) => item.model.brandId != b.id);
+                                      });
+                                    },
+                            );
+                          }),
+                        ],
+                      ),
+                      const SizedBox(height: 12),
+
+                      // Pilihan Jenis Acara (Multi-pilih)
+                      Text('Jenis Acara untuk Paket Ini', style: AppTypography.labelLarge),
+                      const SizedBox(height: 2),
+                      Text(
+                        'Pilih satu atau beberapa jenis acara, atau biarkan "Semua Acara" agar tampil di semua form.',
+                        style: AppTypography.caption.copyWith(color: AppColors.textLight),
+                      ),
+                      const SizedBox(height: 6),
+                      Wrap(
+                        spacing: 8,
+                        runSpacing: 6,
+                        children: [
+                          FilterChip(
+                            label: Text(
+                              'Semua Acara',
+                              style: AppTypography.caption.copyWith(
+                                fontWeight: FontWeight.bold,
+                                color: _selectedEventTypes.isEmpty ? Colors.white : AppColors.textDark,
+                              ),
+                            ),
+                            selected: _selectedEventTypes.isEmpty,
+                            selectedColor: AppColors.primaryGold,
+                            checkmarkColor: Colors.white,
+                            backgroundColor: AppColors.goldLight,
+                            onSelected: _isSubmitting
+                                ? null
+                                : (_) {
+                                    setState(() => _selectedEventTypes.clear());
+                                  },
+                          ),
+                          ..._eventTemplates.map((tpl) {
+                            final isSelected = _selectedEventTypes.contains(tpl.eventType);
+                            return FilterChip(
+                              label: Text(
+                                tpl.eventLabel,
+                                style: AppTypography.caption.copyWith(
+                                  fontWeight: FontWeight.bold,
+                                  color: isSelected ? Colors.white : AppColors.textDark,
+                                ),
+                              ),
+                              selected: isSelected,
+                              selectedColor: AppColors.primaryGold,
+                              checkmarkColor: Colors.white,
+                              backgroundColor: AppColors.goldLight,
+                              onSelected: _isSubmitting
+                                  ? null
+                                  : (checked) {
+                                      setState(() {
+                                        if (checked) {
+                                          _selectedEventTypes.add(tpl.eventType);
+                                        } else {
+                                          _selectedEventTypes.remove(tpl.eventType);
+                                        }
                                       });
                                     },
                             );

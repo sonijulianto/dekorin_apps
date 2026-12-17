@@ -22,6 +22,7 @@ import 'package:dekorin_apps/ui/features/agenda/view_models/agenda_view_model.da
 import 'package:dekorin_apps/ui/features/agenda/views/agenda_chat_view.dart';
 import 'package:dekorin_apps/ui/features/agenda/views/agenda_edit_view.dart';
 import 'package:dekorin_apps/ui/features/agenda/views/agenda_pick_list_view.dart';
+import 'package:dekorin_apps/ui/features/agenda/views/backdrop_pattern_view.dart';
 import 'package:dekorin_apps/ui/features/agenda/views/crew_brief_form_view.dart';
 import 'package:dekorin_apps/ui/features/agenda/views/invite_partner_sheet.dart';
 import 'package:dekorin_apps/ui/features/agenda/views/invoice_preview_view.dart';
@@ -51,6 +52,102 @@ class _AgendaDetailViewState extends ConsumerState<AgendaDetailView> {
   void initState() {
     super.initState();
     _item = widget.item;
+  }
+
+  Future<void> _openBackdropPatternEditor() async {
+    final updated = await Navigator.push<AgendaItem>(
+      context,
+      MaterialPageRoute(
+        builder: (_) => BackdropPatternView(agenda: _item),
+      ),
+    );
+    if (!mounted || updated == null) return;
+    setState(() {
+      _item = updated;
+    });
+  }
+
+  void _openBackdropPatternDownloader() {
+    Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (_) => BackdropPatternDownloadView(agenda: _item),
+      ),
+    );
+  }
+
+  Future<void> _confirmDeleteBackdropPattern() async {
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        backgroundColor: Colors.white,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+        title: Text(
+          'Hapus Pola Nama Tersimpan?',
+          style: AppTypography.titleMedium.copyWith(color: AppColors.textDark),
+        ),
+        content: Text(
+          'File PDF pola nama backdrop akan dihapus dari agenda ini sehingga Staf tidak lagi melihat file tersebut.',
+          style: AppTypography.bodyMedium.copyWith(color: AppColors.textLight),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, false),
+            child: Text(
+              'Batal',
+              style: AppTypography.labelLarge.copyWith(color: AppColors.textLight),
+            ),
+          ),
+          ElevatedButton(
+            onPressed: () => Navigator.pop(ctx, true),
+            style: ElevatedButton.styleFrom(
+              backgroundColor: Colors.red.shade600,
+              elevation: 0,
+              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+            ),
+            child: Text(
+              'Hapus',
+              style: AppTypography.button.copyWith(fontSize: 13, color: Colors.white),
+            ),
+          ),
+        ],
+      ),
+    );
+
+    if (confirmed != true || !mounted) return;
+
+    try {
+      final updated = await DekorinLoadingDialog.run(
+        context,
+        message: 'Menghapus pola nama...',
+        task: () => ref.read(agendaServiceProvider).deleteBackdropPattern(_item.id),
+      );
+      if (!mounted) return;
+      setState(() {
+        _item = updated;
+      });
+      ref.invalidate(agendaViewModelProvider);
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            'Pola nama berhasil dihapus dari agenda.',
+            style: AppTypography.bodyMedium.copyWith(color: Colors.white),
+          ),
+          backgroundColor: AppColors.textDark,
+        ),
+      );
+    } catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            'Gagal menghapus pola nama: $e',
+            style: AppTypography.bodyMedium.copyWith(color: Colors.white),
+          ),
+          backgroundColor: Colors.red,
+        ),
+      );
+    }
   }
 
   Future<void> _updatePaymentStatus(String newStatus) async {
@@ -836,6 +933,7 @@ class _AgendaDetailViewState extends ConsumerState<AgendaDetailView> {
     final bool canViewPrice = currentUser?.canViewPrice ?? (!isCrew);
     final bool canEditAgenda = currentUser?.canEditAgenda ?? (!isCrew);
     final bool canDownloadInvoice = currentUser?.canDownloadInvoice ?? (!isCrew);
+    final bool canDesignBackdropPattern = currentUser?.canDesignBackdropPattern ?? false;
 
     // Kalkulasi Harga Paket, Addon, Diskon (hanya potong dekorasi) & Transport
     final double packagePrice = _item.effectivePackagePrice;
@@ -993,12 +1091,171 @@ class _AgendaDetailViewState extends ConsumerState<AgendaDetailView> {
 
                       // Nama Klien & Judul Backdrop
                       Text(_item.clientName, style: AppTypography.h2),
-                      if (categoryConfig.showBackdropField && _item.backdropTitle.isNotEmpty) ...[
-                        const SizedBox(height: 3),
-                        Text(
-                          _item.backdropTitle,
-                          style: AppTypography.titleMedium.copyWith(color: AppColors.primaryGold),
-                        ),
+                      if (categoryConfig.showBackdropField) ...[
+                        if (_item.backdropTitle.isNotEmpty) ...[
+                          const SizedBox(height: 3),
+                          Text(
+                            _item.backdropTitle,
+                            style: AppTypography.titleMedium.copyWith(color: AppColors.primaryGold),
+                          ),
+                        ],
+                        const SizedBox(height: 10),
+                        if (canDesignBackdropPattern)
+                          Wrap(
+                            spacing: 8,
+                            runSpacing: 8,
+                            children: [
+                              InkWell(
+                                onTap: _openBackdropPatternEditor,
+                                borderRadius: BorderRadius.circular(10),
+                                child: Container(
+                                  padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                                  decoration: BoxDecoration(
+                                    color: AppColors.goldLight,
+                                    borderRadius: BorderRadius.circular(10),
+                                    border: Border.all(
+                                      color: AppColors.primaryGold.withValues(alpha: 0.45),
+                                    ),
+                                  ),
+                                  child: Row(
+                                    mainAxisSize: MainAxisSize.min,
+                                    children: [
+                                      SvgPicture.asset(
+                                        'assets/icons/print.svg',
+                                        width: 15,
+                                        height: 15,
+                                        colorFilter: const ColorFilter.mode(
+                                          AppColors.secondaryGold,
+                                          BlendMode.srcIn,
+                                        ),
+                                      ),
+                                      const SizedBox(width: 8),
+                                      Text(
+                                        _item.hasBackdropPattern
+                                            ? 'Edit Pola Nama A4'
+                                            : 'Buat Pola Nama Backdrop A4',
+                                        style: AppTypography.labelMedium.copyWith(
+                                          color: AppColors.secondaryGold,
+                                          fontWeight: FontWeight.bold,
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                              ),
+                              if (_item.hasBackdropPattern) ...[
+                                InkWell(
+                                  onTap: _openBackdropPatternDownloader,
+                                  borderRadius: BorderRadius.circular(10),
+                                  child: Container(
+                                    padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                                    decoration: BoxDecoration(
+                                      color: Colors.green.shade50,
+                                      borderRadius: BorderRadius.circular(10),
+                                      border: Border.all(color: Colors.green.shade300),
+                                    ),
+                                    child: Row(
+                                      mainAxisSize: MainAxisSize.min,
+                                      children: [
+                                        Icon(
+                                          Icons.download_rounded,
+                                          size: 16,
+                                          color: Colors.green.shade700,
+                                        ),
+                                        const SizedBox(width: 6),
+                                        Text(
+                                          'Download PDF Tersimpan',
+                                          style: AppTypography.labelMedium.copyWith(
+                                            color: Colors.green.shade800,
+                                            fontWeight: FontWeight.bold,
+                                          ),
+                                        ),
+                                      ],
+                                    ),
+                                  ),
+                                ),
+                                InkWell(
+                                  onTap: _confirmDeleteBackdropPattern,
+                                  borderRadius: BorderRadius.circular(10),
+                                  child: Container(
+                                    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+                                    decoration: BoxDecoration(
+                                      color: Colors.red.shade50,
+                                      borderRadius: BorderRadius.circular(10),
+                                      border: Border.all(color: Colors.red.shade200),
+                                    ),
+                                    child: Icon(
+                                      Icons.delete_outline_rounded,
+                                      size: 16,
+                                      color: Colors.red.shade700,
+                                    ),
+                                  ),
+                                ),
+                              ],
+                            ],
+                          )
+                        else if (_item.hasBackdropPattern)
+                          Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              InkWell(
+                                onTap: _openBackdropPatternDownloader,
+                                borderRadius: BorderRadius.circular(10),
+                                child: Container(
+                                  padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 9),
+                                  decoration: BoxDecoration(
+                                    color: AppColors.goldLight,
+                                    borderRadius: BorderRadius.circular(10),
+                                    border: Border.all(
+                                      color: AppColors.primaryGold.withValues(alpha: 0.45),
+                                    ),
+                                  ),
+                                  child: Row(
+                                    mainAxisSize: MainAxisSize.min,
+                                    children: [
+                                      SvgPicture.asset(
+                                        'assets/icons/print.svg',
+                                        width: 15,
+                                        height: 15,
+                                        colorFilter: const ColorFilter.mode(
+                                          AppColors.secondaryGold,
+                                          BlendMode.srcIn,
+                                        ),
+                                      ),
+                                      const SizedBox(width: 8),
+                                      Text(
+                                        'Download / Cetak Pola Nama A4',
+                                        style: AppTypography.labelMedium.copyWith(
+                                          color: AppColors.secondaryGold,
+                                          fontWeight: FontWeight.bold,
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                              ),
+                              if (_item.backdropPatternUpdatedBy.isNotEmpty) ...[
+                                const SizedBox(height: 5),
+                                Text(
+                                  'Disiapkan oleh ${_item.backdropPatternUpdatedBy}',
+                                  style: AppTypography.caption.copyWith(color: AppColors.textLight),
+                                ),
+                              ],
+                            ],
+                          )
+                        else
+                          Container(
+                            padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 7),
+                            decoration: BoxDecoration(
+                              color: const Color(0xFFF5F5F5),
+                              borderRadius: BorderRadius.circular(8),
+                              border: Border.all(color: Colors.grey.shade300),
+                            ),
+                            child: Text(
+                              'Pola nama belum dibuat oleh Admin/Owner',
+                              style: AppTypography.caption.copyWith(color: AppColors.textLight),
+                            ),
+                          ),
                       ],
                       const SizedBox(height: 14),
                       const Divider(height: 1),

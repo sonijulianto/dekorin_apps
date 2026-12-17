@@ -37,7 +37,7 @@ class _StaticFormLinksViewState extends ConsumerState<StaticFormLinksView>
 
   StaticFormLinksResponse? _linksResponse;
   String _selectedBrandId = '';
-  String _selectedEventType = '';
+  String _selectedEventType = FormTemplateSummary.builtInDefaults.first.eventType;
   List<FormTemplateSummary> _templates = FormTemplateSummary.builtInDefaults;
   List<AgendaItem> _incomingOrders = [];
 
@@ -100,7 +100,7 @@ class _StaticFormLinksViewState extends ConsumerState<StaticFormLinksView>
     setState(() {
       _templates = list.isNotEmpty ? list : FormTemplateSummary.builtInDefaults;
       if (!_templates.any((t) => t.eventType == _selectedEventType)) {
-        _selectedEventType = '';
+        _selectedEventType = _templates.first.eventType;
       }
     });
   }
@@ -853,7 +853,7 @@ class _StaticFormLinksViewState extends ConsumerState<StaticFormLinksView>
           Text('Target Template Jenis Acara', style: AppTypography.titleSmall),
           const SizedBox(height: 4),
           Text(
-            'Pilih "Umum" agar client bebas memilih jenis acara di halaman form, atau pilih jenis acara spesifik untuk tautan langsung.',
+            'Pilih jenis acara untuk menghasilkan tautan formulir langsung dengan daftar paket yang sesuai.',
             style: AppTypography.caption,
           ),
           const SizedBox(height: 8),

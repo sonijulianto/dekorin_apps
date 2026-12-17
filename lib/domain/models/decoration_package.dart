@@ -79,6 +79,7 @@ class DecorationPackage {
     required this.basePrice,
     this.imageUrl = '',
     this.sortOrder = 0,
+    this.eventTypes = const [],
     this.packageModels = const [],
   });
 
@@ -90,7 +91,14 @@ class DecorationPackage {
   final double basePrice;
   final String imageUrl;
   final int sortOrder;
+  final List<String> eventTypes;
   final List<PackageModelItem> packageModels;
+
+  bool matchesEventType(String eventType) {
+    final norm = eventType.trim().toLowerCase();
+    if (norm.isEmpty || eventTypes.isEmpty) return true;
+    return eventTypes.any((et) => et.trim().toLowerCase() == norm);
+  }
 
   factory DecorationPackage.fromJson(Map<String, dynamic> json) {
     double parseDouble(dynamic value) {
@@ -106,6 +114,14 @@ class DecorationPackage {
           .toList();
     }
 
+    final parsedEventTypes = <String>[];
+    if (json['event_types'] is List) {
+      for (final item in (json['event_types'] as List)) {
+        final s = item?.toString().trim() ?? '';
+        if (s.isNotEmpty) parsedEventTypes.add(s);
+      }
+    }
+
     return DecorationPackage(
       id: json['id'] as String? ?? '',
       brandId: json['brand_id'] as String? ?? '',
@@ -115,6 +131,7 @@ class DecorationPackage {
       imageUrl: json['image_url'] as String? ?? '',
       basePrice: parseDouble(json['base_price']),
       sortOrder: (json['sort_order'] as num?)?.toInt() ?? 0,
+      eventTypes: parsedEventTypes,
       packageModels: models,
     );
   }
@@ -129,6 +146,7 @@ class DecorationPackage {
       'image_url': imageUrl,
       'base_price': basePrice,
       'sort_order': sortOrder,
+      'event_types': eventTypes,
       'package_models': packageModels.map((m) => m.toJson()).toList(),
     };
   }
@@ -142,6 +160,7 @@ class DecorationPackage {
     double? basePrice,
     String? imageUrl,
     int? sortOrder,
+    List<String>? eventTypes,
     List<PackageModelItem>? packageModels,
   }) {
     return DecorationPackage(
@@ -153,6 +172,7 @@ class DecorationPackage {
       basePrice: basePrice ?? this.basePrice,
       imageUrl: imageUrl ?? this.imageUrl,
       sortOrder: sortOrder ?? this.sortOrder,
+      eventTypes: eventTypes ?? this.eventTypes,
       packageModels: packageModels ?? this.packageModels,
     );
   }

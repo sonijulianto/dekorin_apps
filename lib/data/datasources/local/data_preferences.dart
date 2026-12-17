@@ -2,6 +2,8 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import 'package:dekorin_apps/data/datasources/local/local_cache_service.dart';
+
 class DataPreferences {
   static late SharedPreferences _preferences;
   static const _secureStorage = FlutterSecureStorage(
@@ -18,6 +20,7 @@ class DataPreferences {
 
   static Future init() async {
     _preferences = await SharedPreferences.getInstance();
+    LocalCacheService.init(_preferences);
     // Bersihkan preferensi template invoice lokal lama (kini tersimpan terpusat di database)
     if (_preferences.containsKey(_legacyInvoiceTemplate)) {
       await _preferences.remove(_legacyInvoiceTemplate);
@@ -99,5 +102,6 @@ class DataPreferences {
     }
     await _preferences.remove(_token);
     await _preferences.remove(_user);
+    await LocalCacheService.clearAll();
   }
 }

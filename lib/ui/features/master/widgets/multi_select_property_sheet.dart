@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 
 import 'package:dekorin_apps/config/theme/app_theme.dart';
 import 'package:dekorin_apps/domain/models/property.dart';
+import 'package:dekorin_apps/ui/features/master/widgets/property_form_sheet.dart';
 
 class SelectedPropertyItem {
   final Property property;
@@ -54,18 +55,48 @@ class _MultiSelectPropertySheetState extends State<MultiSelectPropertySheet> {
   String _searchQuery = '';
   String _selectedFilter = 'all'; // 'all', 'property', 'tool'
 
+  late List<Property> _properties;
+
   // Map property ID -> SelectedPropertyItem
   late Map<String, SelectedPropertyItem> _selectedMap;
 
   @override
   void initState() {
     super.initState();
+    _properties = List<Property>.from(widget.allProperties);
     _selectedMap = {};
-    for (final p in widget.allProperties) {
+    for (final p in _properties) {
       if (widget.initiallySelectedPropertyIds.contains(p.id)) {
         final qty = widget.initialQuantities[p.id] ?? 1;
         _selectedMap[p.id] = SelectedPropertyItem(property: p, qty: qty > 0 ? qty : 1);
       }
+    }
+  }
+
+  Future<void> _openAddPropertySheet() async {
+    final newProp = await PropertyFormSheet.show(
+      context,
+      initialType: _selectedFilter == 'tool' ? 'tool' : 'property',
+    );
+    if (newProp != null && mounted) {
+      setState(() {
+        _properties.removeWhere((p) => p.id == newProp.id);
+        _properties.insert(0, newProp);
+        _selectedMap[newProp.id] = SelectedPropertyItem(property: newProp, qty: 1);
+        if ((_selectedFilter == 'property' && !newProp.isProperty) ||
+            (_selectedFilter == 'tool' && !newProp.isTool)) {
+          _selectedFilter = 'all';
+        }
+      });
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            '✓ "${newProp.name}" berhasil ditambahkan & dipilih!',
+            style: AppTypography.bodyMedium.copyWith(color: Colors.white),
+          ),
+          backgroundColor: AppColors.primaryGold,
+        ),
+      );
     }
   }
 
@@ -97,24 +128,6 @@ class _MultiSelectPropertySheetState extends State<MultiSelectPropertySheet> {
     });
   }
 
-  void _selectAllFiltered(List<Property> filtered) {
-    setState(() {
-      for (final p in filtered) {
-        if (!_selectedMap.containsKey(p.id)) {
-          _selectedMap[p.id] = SelectedPropertyItem(property: p, qty: 1);
-        }
-      }
-    });
-  }
-
-  void _deselectAllFiltered(List<Property> filtered) {
-    setState(() {
-      for (final p in filtered) {
-        _selectedMap.remove(p.id);
-      }
-    });
-  }
-
   Widget _buildFilterChip({required String value, required String label}) {
     final isSelected = _selectedFilter == value;
     return ChoiceChip(
@@ -135,7 +148,7 @@ class _MultiSelectPropertySheetState extends State<MultiSelectPropertySheet> {
 
   @override
   Widget build(BuildContext context) {
-    final filtered = widget.allProperties.where((p) {
+    final filtered = _properties.where((p) {
       if (_selectedFilter == 'property' && !p.isProperty) return false;
       if (_selectedFilter == 'tool' && !p.isTool) return false;
       if (_searchQuery.isNotEmpty) {
@@ -145,10 +158,15 @@ class _MultiSelectPropertySheetState extends State<MultiSelectPropertySheet> {
         return matchName || matchCategory;
       }
       return true;
-    }).toList();
+    }).toList()
+      ..sort((a, b) => Property.compareToolFirst(
+            isToolA: a.isTool,
+            nameA: a.name,
+            isToolB: b.isTool,
+            nameB: b.name,
+          ));
 
     final selectedCount = _selectedMap.length;
-    final isAllFilteredSelected = filtered.isNotEmpty && filtered.every((p) => _selectedMap.containsKey(p.id));
 
     return Container(
       height: MediaQuery.of(context).size.height * 0.85,
@@ -168,9 +186,9 @@ class _MultiSelectPropertySheetState extends State<MultiSelectPropertySheet> {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text('Pilih Barang Sekaligus', style: AppTypography.titleMedium.copyWith(fontWeight: FontWeight.bold)),
+                      Text('Pilih Barang', style: AppTypography.titleMedium.copyWith(fontWeight: FontWeight.bold)),
                       const SizedBox(height: 2),
-                      Text('Centang cepat semua barang & alat yang dibawa', style: AppTypography.caption),
+                      Text('Centang semua barang dan alat yang perlu dibawa', style: AppTypography.caption),
                     ],
                   ),
                 ),
@@ -188,76 +206,74 @@ class _MultiSelectPropertySheetState extends State<MultiSelectPropertySheet> {
             padding: const EdgeInsets.fromLTRB(16, 12, 16, 8),
             child: Column(
               children: [
-                TextField(
-                  controller: _searchController,
-                  onChanged: (val) {
-                    setState(() {
-                      _searchQuery = val.trim();
-                    });
-                  },
-                  decoration: InputDecoration(
-                    hintText: 'Cari barang, rangka, lampu, atau alat...',
-                    prefixIcon: const Icon(Icons.search, size: 20, color: AppColors.textLight),
-                    suffixIcon: _searchQuery.isNotEmpty
-                        ? IconButton(
-                            icon: const Icon(Icons.clear, size: 18),
-                            onPressed: () {
-                              _searchController.clear();
-                              setState(() => _searchQuery = '');
-                            },
-                          )
-                        : null,
-                    contentPadding: const EdgeInsets.symmetric(vertical: 0, horizontal: 12),
-                    filled: true,
-                    fillColor: AppColors.backgroundLight,
-                    border: OutlineInputBorder(
-                      borderRadius: BorderRadius.circular(12),
-                      borderSide: BorderSide.none,
-                    ),
-                  ),
-                ),
-                const SizedBox(height: 8),
-
-                // Filter Chips & Quick Select All
                 Row(
                   children: [
                     Expanded(
-                      child: SingleChildScrollView(
-                        scrollDirection: Axis.horizontal,
-                        child: Row(
-                          children: [
-                            _buildFilterChip(value: 'all', label: 'Semua (${widget.allProperties.length})'),
-                            const SizedBox(width: 6),
-                            _buildFilterChip(value: 'property', label: '📦 Properti'),
-                            const SizedBox(width: 6),
-                            _buildFilterChip(value: 'tool', label: '🛠️ Alat'),
-                          ],
+                      child: TextField(
+                        controller: _searchController,
+                        onChanged: (val) {
+                          setState(() {
+                            _searchQuery = val.trim();
+                          });
+                        },
+                        decoration: InputDecoration(
+                          hintText: 'Cari barang, rangka, lampu, atau alat...',
+                          prefixIcon: const Icon(Icons.search, size: 20, color: AppColors.textLight),
+                          suffixIcon: _searchQuery.isNotEmpty
+                              ? IconButton(
+                                  icon: const Icon(Icons.clear, size: 18),
+                                  onPressed: () {
+                                    _searchController.clear();
+                                    setState(() => _searchQuery = '');
+                                  },
+                                )
+                              : null,
+                          contentPadding: const EdgeInsets.symmetric(vertical: 0, horizontal: 12),
+                          filled: true,
+                          fillColor: AppColors.backgroundLight,
+                          border: OutlineInputBorder(
+                            borderRadius: BorderRadius.circular(12),
+                            borderSide: BorderSide.none,
+                          ),
                         ),
                       ),
                     ),
                     const SizedBox(width: 8),
-                    TextButton(
-                      onPressed: () {
-                        if (isAllFilteredSelected) {
-                          _deselectAllFiltered(filtered);
-                        } else {
-                          _selectAllFiltered(filtered);
-                        }
-                      },
-                      style: TextButton.styleFrom(
-                        minimumSize: Size.zero,
-                        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
-                        tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                    ElevatedButton.icon(
+                      onPressed: _openAddPropertySheet,
+                      icon: const Icon(Icons.add_rounded, size: 16),
+                      label: Text(
+                        'Tambah Barang',
+                        style: AppTypography.caption.copyWith(fontWeight: FontWeight.bold, color: Colors.white),
                       ),
-                      child: Text(
-                        isAllFilteredSelected ? 'Batal Semua' : 'Pilih Semua',
-                        style: AppTypography.caption.copyWith(
-                          color: AppColors.primaryGold,
-                          fontWeight: FontWeight.bold,
-                        ),
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor: AppColors.primaryGold,
+                        foregroundColor: Colors.white,
+                        minimumSize: const Size(0, 46),
+                        tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
+                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
                       ),
                     ),
                   ],
+                ),
+                const SizedBox(height: 8),
+
+                // Filter Chips
+                SizedBox(
+                  width: double.infinity,
+                  child: SingleChildScrollView(
+                    scrollDirection: Axis.horizontal,
+                    child: Row(
+                      children: [
+                        _buildFilterChip(value: 'all', label: 'Semua (${_properties.length})'),
+                        const SizedBox(width: 6),
+                        _buildFilterChip(value: 'property', label: '📦 Properti'),
+                        const SizedBox(width: 6),
+                        _buildFilterChip(value: 'tool', label: '🛠️ Alat'),
+                      ],
+                    ),
+                  ),
                 ),
               ],
             ),
@@ -443,7 +459,13 @@ class _MultiSelectPropertySheetState extends State<MultiSelectPropertySheet> {
                 const SizedBox(width: 12),
                 ElevatedButton(
                   onPressed: () {
-                    final selectedList = _selectedMap.values.toList();
+                    final selectedList = _selectedMap.values.toList()
+                      ..sort((a, b) => Property.compareToolFirst(
+                            isToolA: a.property.isTool,
+                            nameA: a.property.name,
+                            isToolB: b.property.isTool,
+                            nameB: b.property.name,
+                          ));
                     Navigator.pop(context, selectedList);
                   },
                   style: ElevatedButton.styleFrom(
@@ -454,7 +476,7 @@ class _MultiSelectPropertySheetState extends State<MultiSelectPropertySheet> {
                     shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
                   ),
                   child: Text(
-                    selectedCount > 0 ? 'Terapkan ($selectedCount Barang)' : 'Selesai',
+                    'Terapkan',
                     style: AppTypography.button,
                   ),
                 ),

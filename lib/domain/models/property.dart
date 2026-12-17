@@ -29,6 +29,20 @@ class Property {
   bool get isTool => type.toLowerCase() == 'tool' || !trackStock;
   bool get isProperty => !isTool;
 
+  /// Pembanding urutan: Alat (`isTool == true`) terlebih dahulu (abjad A-Z),
+  /// diikuti Barang/Properti (abjad A-Z).
+  static int compareToolFirst({
+    required bool isToolA,
+    required String nameA,
+    required bool isToolB,
+    required String nameB,
+  }) {
+    if (isToolA != isToolB) {
+      return isToolA ? -1 : 1;
+    }
+    return nameA.toLowerCase().compareTo(nameB.toLowerCase());
+  }
+
   factory Property.fromJson(Map<String, dynamic> json) {
     return Property(
       id: json['id'] as String? ?? '',

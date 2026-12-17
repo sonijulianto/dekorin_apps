@@ -31,6 +31,7 @@ class ManageDecorationModelsView extends ConsumerStatefulWidget {
 class _ManageDecorationModelsViewState extends ConsumerState<ManageDecorationModelsView> {
   final currencyFormatter = NumberFormat.currency(locale: 'id_ID', symbol: 'Rp ', decimalDigits: 0);
   List<DecorationModel>? _localModels;
+  List<DecorationModel>? _lastSourceModels;
   String _searchQuery = '';
   String? _selectedFilterBrandId; // null = Semua, '' = Brand Utama, 'brd_...' = Sub-Brand
   bool _isFormSheetOpen = false;
@@ -163,8 +164,11 @@ class _ManageDecorationModelsViewState extends ConsumerState<ManageDecorationMod
             );
           }
 
-          if (_localModels == null || _localModels!.length != models.length) {
+          // Sinkronkan cache lokal setiap kali data dari provider berubah
+          // (mis. setelah edit model / barang bawaan), bukan hanya saat jumlah model berubah.
+          if (_localModels == null || !identical(_lastSourceModels, models)) {
             _localModels = List.from(models);
+            _lastSourceModels = models;
           }
           final displayList = _localModels!;
 
@@ -186,121 +190,145 @@ class _ManageDecorationModelsViewState extends ConsumerState<ManageDecorationMod
               ref.invalidate(decorationModelsProvider);
               ref.invalidate(companyBrandsProvider);
             },
-            child: ListView(
+            child: ReorderableListView.builder(
               physics: const AlwaysScrollableScrollPhysics(),
+              buildDefaultDragHandles: false,
               padding: const EdgeInsets.fromLTRB(16, 12, 16, 80),
-              children: [
-                if (brands.isNotEmpty) ...[
-                  SingleChildScrollView(
-                    scrollDirection: Axis.horizontal,
-                    padding: const EdgeInsets.only(bottom: 10),
-                    child: Row(
-                      children: [
-                        ChoiceChip(
-                          label: Text(
-                            'Semua Brand (${displayList.length})',
-                            style: AppTypography.caption.copyWith(
-                              fontWeight: FontWeight.bold,
-                              color: _selectedFilterBrandId == null ? Colors.white : AppColors.textDark,
-                            ),
-                          ),
-                          selected: _selectedFilterBrandId == null,
-                          selectedColor: AppColors.primaryGold,
-                          backgroundColor: Colors.white,
-                          onSelected: (_) => setState(() => _selectedFilterBrandId = null),
-                        ),
-                        const SizedBox(width: 8),
-                        ChoiceChip(
-                          label: Text(
-                            mainBrandName.isNotEmpty ? '$mainBrandName (Utama)' : 'Brand Utama',
-                            style: AppTypography.caption.copyWith(
-                              fontWeight: FontWeight.bold,
-                              color: _selectedFilterBrandId == '' ? Colors.white : AppColors.textDark,
-                            ),
-                          ),
-                          selected: _selectedFilterBrandId == '',
-                          selectedColor: AppColors.primaryGold,
-                          backgroundColor: Colors.white,
-                          onSelected: (_) => setState(() => _selectedFilterBrandId = ''),
-                        ),
-                        ...brands.map((b) {
-                          final isSelected = _selectedFilterBrandId == b.id;
-                          return Padding(
-                            padding: const EdgeInsets.only(left: 8),
-                            child: ChoiceChip(
-                              label: Text(
-                                b.name,
-                                style: AppTypography.caption.copyWith(
-                                  fontWeight: FontWeight.bold,
-                                  color: isSelected ? Colors.white : AppColors.textDark,
-                                ),
+              itemCount: filteredList.length,
+              header: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  if (brands.isNotEmpty) ...[
+                    SingleChildScrollView(
+                      scrollDirection: Axis.horizontal,
+                      padding: const EdgeInsets.only(bottom: 10),
+                      child: Row(
+                        children: [
+                          ChoiceChip(
+                            label: Text(
+                              'Semua Brand (${displayList.length})',
+                              style: AppTypography.caption.copyWith(
+                                fontWeight: FontWeight.bold,
+                                color: _selectedFilterBrandId == null ? Colors.white : AppColors.textDark,
                               ),
-                              selected: isSelected,
-                              selectedColor: AppColors.primaryGold,
-                              backgroundColor: Colors.white,
-                              onSelected: (_) => setState(() => _selectedFilterBrandId = b.id),
                             ),
-                          );
-                        }),
-                      ],
+                            selected: _selectedFilterBrandId == null,
+                            selectedColor: AppColors.primaryGold,
+                            backgroundColor: Colors.white,
+                            onSelected: (_) => setState(() => _selectedFilterBrandId = null),
+                          ),
+                          const SizedBox(width: 8),
+                          ChoiceChip(
+                            label: Text(
+                              mainBrandName.isNotEmpty ? '$mainBrandName (Utama)' : 'Brand Utama',
+                              style: AppTypography.caption.copyWith(
+                                fontWeight: FontWeight.bold,
+                                color: _selectedFilterBrandId == '' ? Colors.white : AppColors.textDark,
+                              ),
+                            ),
+                            selected: _selectedFilterBrandId == '',
+                            selectedColor: AppColors.primaryGold,
+                            backgroundColor: Colors.white,
+                            onSelected: (_) => setState(() => _selectedFilterBrandId = ''),
+                          ),
+                          ...brands.map((b) {
+                            final isSelected = _selectedFilterBrandId == b.id;
+                            return Padding(
+                              padding: const EdgeInsets.only(left: 8),
+                              child: ChoiceChip(
+                                label: Text(
+                                  b.name,
+                                  style: AppTypography.caption.copyWith(
+                                    fontWeight: FontWeight.bold,
+                                    color: isSelected ? Colors.white : AppColors.textDark,
+                                  ),
+                                ),
+                                selected: isSelected,
+                                selectedColor: AppColors.primaryGold,
+                                backgroundColor: Colors.white,
+                                onSelected: (_) => setState(() => _selectedFilterBrandId = b.id),
+                              ),
+                            );
+                          }),
+                        ],
+                      ),
                     ),
-                  ),
+                  ],
+
+                  // Search field jika model > 2
+                  if (models.length > 2)
+                    Padding(
+                      padding: const EdgeInsets.only(bottom: 12),
+                      child: TextField(
+                        decoration: InputDecoration(
+                          hintText: 'Cari model atau ukuran lebar...',
+                          prefixIcon: const Icon(Icons.search, size: 20, color: AppColors.textLight),
+                          filled: true,
+                          fillColor: Colors.white,
+                          isDense: true,
+                          contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+                          border: OutlineInputBorder(
+                            borderRadius: BorderRadius.circular(12),
+                            borderSide: const BorderSide(color: AppColors.borderLight),
+                          ),
+                          enabledBorder: OutlineInputBorder(
+                            borderRadius: BorderRadius.circular(12),
+                            borderSide: const BorderSide(color: AppColors.borderLight),
+                          ),
+                        ),
+                        onChanged: (val) {
+                          setState(() {
+                            _searchQuery = val.trim();
+                          });
+                        },
+                      ),
+                    ),
                 ],
-                // Info Banner
-                Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
-                  margin: const EdgeInsets.only(bottom: 12),
-                  decoration: BoxDecoration(
-                    color: AppColors.goldLight.withValues(alpha: 0.35),
-                    borderRadius: BorderRadius.circular(12),
-                    border: Border.all(color: AppColors.primaryGold.withValues(alpha: 0.3)),
-                  ),
-                  child: Row(
-                    children: [
-                      const Icon(Icons.info_outline, size: 20, color: AppColors.primaryGold),
-                      const SizedBox(width: 10),
-                      Expanded(
-                        child: Text(
-                          'Model dekorasi ini bisa dipilih dan ditautkan ke Paket Dekorasi dengan penyesuaian biaya tambahan.',
-                          style: AppTypography.caption.copyWith(color: AppColors.textDark, fontWeight: FontWeight.w500),
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
+              ),
+              onReorderItem: (int oldIndex, int newIndex) async {
+                setState(() {
+                  final reorderedFiltered = List<DecorationModel>.from(filteredList);
+                  final moved = reorderedFiltered.removeAt(oldIndex);
+                  reorderedFiltered.insert(newIndex, moved);
 
-                // Search field jika model > 2
-                if (models.length > 2)
-                  Padding(
-                    padding: const EdgeInsets.only(bottom: 12),
-                    child: TextField(
-                      decoration: InputDecoration(
-                        hintText: 'Cari model atau ukuran lebar...',
-                        prefixIcon: const Icon(Icons.search, size: 20, color: AppColors.textLight),
-                        filled: true,
-                        fillColor: Colors.white,
-                        isDense: true,
-                        contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-                        border: OutlineInputBorder(
-                          borderRadius: BorderRadius.circular(12),
-                          borderSide: const BorderSide(color: AppColors.borderLight),
-                        ),
-                        enabledBorder: OutlineInputBorder(
-                          borderRadius: BorderRadius.circular(12),
-                          borderSide: const BorderSide(color: AppColors.borderLight),
-                        ),
-                      ),
-                      onChanged: (val) {
-                        setState(() {
-                          _searchQuery = val.trim();
-                        });
-                      },
-                    ),
-                  ),
+                  final filteredIds = filteredList.map((m) => m.id).toSet();
+                  int cursor = 0;
+                  for (int i = 0; i < displayList.length; i++) {
+                    if (filteredIds.contains(displayList[i].id)) {
+                      displayList[i] = reorderedFiltered[cursor++];
+                    }
+                  }
+                });
 
-                // Model Cards
-                ...filteredList.map((model) {
-                  return Container(
+                try {
+                  final ids = displayList.map((m) => m.id).toList();
+                  await ref.read(masterServiceProvider).reorderDecorationModels(ids);
+                  if (context.mounted) {
+                    ScaffoldMessenger.of(context).showSnackBar(
+                      SnackBar(
+                        content: Text('Urutan model berhasil disimpan', style: AppTypography.bodyMedium.copyWith(color: Colors.white)),
+                        duration: const Duration(milliseconds: 1200),
+                        behavior: SnackBarBehavior.floating,
+                      ),
+                    );
+                  }
+                } catch (e) {
+                  if (context.mounted) {
+                    ScaffoldMessenger.of(context).showSnackBar(
+                      SnackBar(
+                        content: Text('Gagal menyimpan urutan model: $e', style: AppTypography.bodyMedium.copyWith(color: Colors.white)),
+                      ),
+                    );
+                  }
+                  ref.invalidate(decorationModelsProvider);
+                }
+              },
+              itemBuilder: (context, index) {
+                final model = filteredList[index];
+                return ReorderableDelayedDragStartListener(
+                  key: ValueKey(model.id),
+                  index: index,
+                  child: Container(
                     margin: const EdgeInsets.only(bottom: 12),
                     decoration: BoxDecoration(
                       color: Colors.white,
@@ -319,6 +347,13 @@ class _ManageDecorationModelsViewState extends ConsumerState<ManageDecorationMod
                       child: Row(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
+                          ReorderableDragStartListener(
+                            index: index,
+                            child: const Padding(
+                              padding: EdgeInsets.only(right: 8, top: 24),
+                              child: Icon(Icons.drag_indicator_rounded, color: AppColors.textLight, size: 22),
+                            ),
+                          ),
                           ClipRRect(
                             borderRadius: BorderRadius.circular(12),
                             child: model.imageUrl.isNotEmpty
@@ -466,9 +501,9 @@ class _ManageDecorationModelsViewState extends ConsumerState<ManageDecorationMod
                         ],
                       ),
                     ),
-                  );
-                }),
-              ],
+                  ),
+                );
+              },
             ),
           );
         },
@@ -530,8 +565,30 @@ class _DecorationModelFormSheetState extends ConsumerState<_DecorationModelFormS
     _existingImageUrl = model?.imageUrl ?? '';
     _selectedBrandId = model?.brandId ?? (widget.initialFilterBrandId ?? '');
     _selectedProps = List.from(model?.modelProperties ?? []);
+    _sortSelectedProps();
 
     _loadDependencies();
+  }
+
+  Property? _resolveProperty(DecorationModelProperty sp) {
+    if (sp.property != null) return sp.property;
+    for (final p in _allProperties) {
+      if (p.id == sp.propertyId) return p;
+    }
+    return null;
+  }
+
+  void _sortSelectedProps() {
+    _selectedProps.sort((a, b) {
+      final propA = _resolveProperty(a);
+      final propB = _resolveProperty(b);
+      return Property.compareToolFirst(
+        isToolA: propA?.isTool ?? false,
+        nameA: propA?.name ?? 'Barang #${a.propertyId}',
+        isToolB: propB?.isTool ?? false,
+        nameB: propB?.name ?? 'Barang #${b.propertyId}',
+      );
+    });
   }
 
   @override
@@ -558,7 +615,8 @@ class _DecorationModelFormSheetState extends ConsumerState<_DecorationModelFormS
       if (!mounted) return;
       setState(() {
         _brands = brands;
-        _allProperties = props;
+        _allProperties = List<Property>.from(props);
+        _sortSelectedProps();
         _isLoadingData = false;
       });
     } catch (e) {
@@ -999,12 +1057,12 @@ class _DecorationModelFormSheetState extends ConsumerState<_DecorationModelFormS
                               ),
                               const SizedBox(height: 10),
 
-                              // Action Buttons: Salin dari Model Lain & Pilih Sekaligus
+                              // Action Buttons: Salin dari Model & Pilih Barang
                               Row(
                                 children: [
                                   // Tombol 1: Salin dari Model Lain
                                   Expanded(
-                                    child: OutlinedButton.icon(
+                                    child: ElevatedButton.icon(
                                       onPressed: _isSubmitting
                                           ? null
                                           : () {
@@ -1082,6 +1140,7 @@ class _DecorationModelFormSheetState extends ConsumerState<_DecorationModelFormS
                                                                             );
                                                                           }
                                                                         }
+                                                                        _sortSelectedProps();
                                                                       });
                                                                       ScaffoldMessenger.of(context).showSnackBar(
                                                                         SnackBar(
@@ -1145,17 +1204,17 @@ class _DecorationModelFormSheetState extends ConsumerState<_DecorationModelFormS
                                               );
                                             },
                                       icon: const Icon(Icons.copy_rounded, size: 15),
-                                      label: Text('Salin dari Model', style: AppTypography.caption.copyWith(fontWeight: FontWeight.bold)),
-                                      style: OutlinedButton.styleFrom(
-                                        foregroundColor: AppColors.primaryGold,
-                                        side: const BorderSide(color: AppColors.primaryGold),
+                                      label: Text('Salin dari Model', style: AppTypography.caption.copyWith(fontWeight: FontWeight.bold, color: Colors.white)),
+                                      style: ElevatedButton.styleFrom(
+                                        backgroundColor: AppColors.primaryGold,
+                                        foregroundColor: Colors.white,
                                         padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 8),
                                       ),
                                     ),
                                   ),
                                   const SizedBox(width: 8),
 
-                                  // Tombol 2: Pilih Sekaligus (Multi-Select)
+                                  // Tombol 2: Pilih Barang (Multi-Select)
                                   Expanded(
                                     child: ElevatedButton.icon(
                                       onPressed: _isSubmitting
@@ -1173,6 +1232,13 @@ class _DecorationModelFormSheetState extends ConsumerState<_DecorationModelFormS
 
                                               if (result != null && mounted) {
                                                 setState(() {
+                                                  final updatedProps = List<Property>.from(_allProperties);
+                                                  for (final item in result) {
+                                                    if (!updatedProps.any((p) => p.id == item.property.id)) {
+                                                      updatedProps.insert(0, item.property);
+                                                    }
+                                                  }
+                                                  _allProperties = updatedProps;
                                                   _selectedProps = result.map((item) {
                                                     return DecorationModelProperty(
                                                       id: '',
@@ -1182,11 +1248,12 @@ class _DecorationModelFormSheetState extends ConsumerState<_DecorationModelFormS
                                                       property: item.property,
                                                     );
                                                   }).toList();
+                                                  _sortSelectedProps();
                                                 });
                                               }
                                             },
                                       icon: const Icon(Icons.checklist_rounded, size: 16),
-                                      label: Text('Pilih Sekaligus', style: AppTypography.caption.copyWith(fontWeight: FontWeight.bold, color: Colors.white)),
+                                      label: Text('Pilih Barang', style: AppTypography.caption.copyWith(fontWeight: FontWeight.bold, color: Colors.white)),
                                       style: ElevatedButton.styleFrom(
                                         backgroundColor: AppColors.primaryGold,
                                         foregroundColor: Colors.white,
@@ -1208,21 +1275,10 @@ class _DecorationModelFormSheetState extends ConsumerState<_DecorationModelFormS
                                 )
                               else
                                 ..._selectedProps.map((sp) {
-                                  final propName = sp.property?.name ??
-                                      _allProperties.firstWhere(
-                                        (p) => p.id == sp.propertyId,
-                                        orElse: () => Property(id: sp.propertyId, name: 'Barang #${sp.propertyId}'),
-                                      ).name;
-                                  final isTool = sp.property?.isTool ??
-                                      _allProperties.firstWhere(
-                                        (p) => p.id == sp.propertyId,
-                                        orElse: () => const Property(id: '', name: ''),
-                                      ).isTool;
-                                  final unit = sp.property?.unit ??
-                                      _allProperties.firstWhere(
-                                        (p) => p.id == sp.propertyId,
-                                        orElse: () => const Property(id: '', name: '', unit: 'pcs'),
-                                      ).unit;
+                                  final resolved = _resolveProperty(sp);
+                                  final propName = resolved?.name ?? 'Barang #${sp.propertyId}';
+                                  final isTool = resolved?.isTool ?? false;
+                                  final unit = resolved?.unit ?? 'pcs';
 
                                   return Container(
                                     margin: const EdgeInsets.only(bottom: 6),

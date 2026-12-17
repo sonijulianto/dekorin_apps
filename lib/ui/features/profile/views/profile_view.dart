@@ -12,6 +12,7 @@ import 'package:dekorin_apps/domain/models/user.dart';
 import 'package:dekorin_apps/ui/core/widgets/app_update_dialog.dart';
 import 'package:dekorin_apps/ui/features/agenda/utils/agenda_category_config.dart';
 import 'package:dekorin_apps/ui/features/agenda/view_models/invoice_template_provider.dart';
+import 'package:dekorin_apps/ui/features/agenda/views/backdrop_pattern_view.dart';
 import 'package:dekorin_apps/ui/features/agenda/views/invoice_template_setting_view.dart';
 import 'package:dekorin_apps/ui/features/company/views/edit_company_view.dart';
 import 'package:dekorin_apps/ui/features/company/views/manage_brands_view.dart';
@@ -336,6 +337,60 @@ class ProfileView extends ConsumerWidget {
                       },
                     ),
                   ],
+                ),
+              ),
+              const SizedBox(height: 32),
+            ],
+
+            // Alat Bantu / Tools Section (Khusus usaha dekorasi & hanya tampil untuk Owner / Admin)
+            if (isDecorationCompany && (user?.canDesignBackdropPattern ?? false)) ...[
+              Padding(
+                padding: const EdgeInsets.only(left: 4, bottom: 8),
+                child: Text(
+                  'ALAT BANTU',
+                  style: AppTypography.caption.copyWith(
+                    fontWeight: FontWeight.bold,
+                    letterSpacing: 0.8,
+                    color: AppColors.textLight,
+                  ),
+                ),
+              ),
+              Material(
+                color: Colors.white,
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(20),
+                  side: const BorderSide(color: AppColors.borderLight),
+                ),
+                clipBehavior: Clip.antiAlias,
+                child: ListTile(
+                  leading: Container(
+                    padding: const EdgeInsets.all(8),
+                    decoration: BoxDecoration(
+                      color: AppColors.goldLight,
+                      borderRadius: BorderRadius.circular(10),
+                    ),
+                    child: SvgPicture.asset(
+                      'assets/icons/print.svg',
+                      width: 22,
+                      height: 22,
+                      colorFilter: const ColorFilter.mode(
+                        AppColors.primaryGold,
+                        BlendMode.srcIn,
+                      ),
+                    ),
+                  ),
+                  title: Text('Pola Nama Backdrop A4', style: AppTypography.titleSmall),
+                  subtitle: Text(
+                    'Buat mal huruf backdrop auto-compact siap cetak A4',
+                    style: AppTypography.caption,
+                  ),
+                  trailing: const Icon(Icons.chevron_right, color: AppColors.textLight),
+                  onTap: () {
+                    Navigator.push(
+                      context,
+                      MaterialPageRoute(builder: (_) => const BackdropPatternView()),
+                    );
+                  },
                 ),
               ),
               const SizedBox(height: 32),

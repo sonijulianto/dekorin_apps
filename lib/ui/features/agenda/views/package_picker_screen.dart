@@ -8,22 +8,38 @@ import 'package:dekorin_apps/domain/models/decoration_package.dart';
 
 /// Screen untuk memilih paket dekorasi dengan tampilan card bergambar.
 /// Mengembalikan [DecorationPackage] yang dipilih ke caller via [Navigator.pop].
-class PackagePickerScreen extends ConsumerWidget {
+class PackagePickerScreen extends ConsumerStatefulWidget {
   const PackagePickerScreen({
     super.key,
     this.selectedPackageId,
     this.brandId,
     this.brandName,
+    this.eventType,
+    this.eventLabel,
   });
 
   final String? selectedPackageId;
   final String? brandId;
   final String? brandName;
+  final String? eventType;
+  final String? eventLabel;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<PackagePickerScreen> createState() => _PackagePickerScreenState();
+}
+
+class _PackagePickerScreenState extends ConsumerState<PackagePickerScreen> {
+  bool _showAllEvents = false;
+
+  bool get _hasEventFilter => (widget.eventType ?? '').trim().isNotEmpty;
+
+  @override
+  Widget build(BuildContext context) {
     final packagesAsync = ref.watch(packagesProvider);
     final currencyFormatter = NumberFormat.currency(locale: 'id_ID', symbol: 'Rp ', decimalDigits: 0);
+    final effectiveEventLabel = (widget.eventLabel ?? '').trim().isNotEmpty
+        ? widget.eventLabel!.trim()
+        : (widget.eventType ?? '').trim();
 
     return Scaffold(
       backgroundColor: AppTheme.backgroundLight,
@@ -41,9 +57,12 @@ class PackagePickerScreen extends ConsumerWidget {
               'Pilih Paket Dekorasi',
               style: AppTypography.titleLarge.copyWith(color: AppTheme.textDark, fontWeight: FontWeight.bold, fontSize: 18),
             ),
-            if (brandName != null && brandName!.isNotEmpty)
+            if ((widget.brandName != null && widget.brandName!.isNotEmpty) || _hasEventFilter)
               Text(
-                'Brand: $brandName',
+                [
+                  if (widget.brandName != null && widget.brandName!.isNotEmpty) 'Brand: ${widget.brandName}',
+                  if (_hasEventFilter) 'Acara: $effectiveEventLabel',
+                ].join(' • '),
                 style: AppTypography.caption.copyWith(color: AppTheme.primaryGold, fontWeight: FontWeight.bold),
               ),
           ],
@@ -79,73 +98,135 @@ class PackagePickerScreen extends ConsumerWidget {
           ),
         ),
         data: (allPackages) {
-          final packages = brandId == null
+          final brandPackages = widget.brandId == null
               ? allPackages
-              : allPackages.where((p) => p.brandId == brandId).toList();
-          if (packages.isEmpty) {
-            return RefreshIndicator(
-              onRefresh: () async => ref.refresh(packagesProvider),
-              child: ListView(
-                physics: const AlwaysScrollableScrollPhysics(),
-                children: [
-                  SizedBox(height: MediaQuery.of(context).size.height * 0.25),
-                  Center(
-                    child: Padding(
-                      padding: const EdgeInsets.symmetric(horizontal: 24),
-                      child: Column(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          Icon(Icons.inventory_2_outlined, size: 64, color: Colors.grey.shade400),
-                          const SizedBox(height: 12),
-                          Text(
-                            brandName != null && brandName!.isNotEmpty
-                                ? 'Belum ada paket untuk brand "$brandName"'
-                                : 'Belum ada paket dekorasi',
-                            style: AppTypography.titleMedium.copyWith(
-                              fontSize: 16,
-                              fontWeight: FontWeight.bold,
-                              color: AppTheme.textDark,
-                            ),
-                            textAlign: TextAlign.center,
-                          ),
-                          const SizedBox(height: 6),
-                          Text(
-                            'Tambahkan paket untuk brand ini di menu Profil > Kelola Paket Dekorasi',
-                            style: AppTypography.bodyMedium.copyWith(fontSize: 13, color: AppTheme.textLight),
-                            textAlign: TextAlign.center,
-                          ),
-                        ],
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-            );
-          }
+              : allPackages.where((p) => p.brandId == widget.brandId).toList();
+          final packages = (_hasEventFilter && !_showAllEvents)
+              ? brandPackages.where((p) => p.matchesEventType(widget.eventType!)).toList()
+              : brandPackages;
 
-          return RefreshIndicator(
-            onRefresh: () async => ref.refresh(packagesProvider),
-            child: GridView.builder(
-              physics: const AlwaysScrollableScrollPhysics(),
-              padding: const EdgeInsets.all(16),
-              gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-                crossAxisCount: 2,
-                childAspectRatio: 0.72,
-                crossAxisSpacing: 12,
-                mainAxisSpacing: 12,
+          return Column(
+            children: [
+              if (_hasEventFilter)
+                Container(
+                  width: double.infinity,
+                  color: Colors.white,
+                  padding: const EdgeInsets.fromLTRB(16, 10, 16, 10),
+                  child: Row(
+                    children: [
+                      ChoiceChip(
+                        label: Text(
+                          'Sesuai $effectiveEventLabel',
+                          style: AppTypography.caption.copyWith(
+                            fontWeight: FontWeight.bold,
+                            color: !_showAllEvents ? Colors.white : AppTheme.textDark,
+                          ),
+                        ),
+                        selected: !_showAllEvents,
+                        selectedColor: AppTheme.primaryGold,
+                        backgroundColor: AppColors.goldLight,
+                        onSelected: (_) => setState(() => _showAllEvents = false),
+                      ),
+                      const SizedBox(width: 8),
+                      ChoiceChip(
+                        label: Text(
+                          'Tampilkan Semua (${brandPackages.length})',
+                          style: AppTypography.caption.copyWith(
+                            fontWeight: FontWeight.bold,
+                            color: _showAllEvents ? Colors.white : AppTheme.textDark,
+                          ),
+                        ),
+                        selected: _showAllEvents,
+                        selectedColor: AppTheme.primaryGold,
+                        backgroundColor: AppColors.goldLight,
+                        onSelected: (_) => setState(() => _showAllEvents = true),
+                      ),
+                    ],
+                  ),
+                ),
+              Expanded(
+                child: packages.isEmpty
+                    ? RefreshIndicator(
+                        onRefresh: () async => ref.refresh(packagesProvider),
+                        child: ListView(
+                          physics: const AlwaysScrollableScrollPhysics(),
+                          children: [
+                            SizedBox(height: MediaQuery.of(context).size.height * 0.2),
+                            Center(
+                              child: Padding(
+                                padding: const EdgeInsets.symmetric(horizontal: 24),
+                                child: Column(
+                                  mainAxisSize: MainAxisSize.min,
+                                  children: [
+                                    Icon(Icons.inventory_2_outlined, size: 64, color: Colors.grey.shade400),
+                                    const SizedBox(height: 12),
+                                    Text(
+                                      _hasEventFilter && !_showAllEvents
+                                          ? 'Belum ada paket khusus untuk acara $effectiveEventLabel'
+                                          : (widget.brandName != null && widget.brandName!.isNotEmpty
+                                              ? 'Belum ada paket untuk brand "${widget.brandName}"'
+                                              : 'Belum ada paket dekorasi'),
+                                      style: AppTypography.titleMedium.copyWith(
+                                        fontSize: 16,
+                                        fontWeight: FontWeight.bold,
+                                        color: AppTheme.textDark,
+                                      ),
+                                      textAlign: TextAlign.center,
+                                    ),
+                                    const SizedBox(height: 6),
+                                    Text(
+                                      _hasEventFilter && !_showAllEvents && brandPackages.isNotEmpty
+                                          ? 'Ketuk "Tampilkan Semua" di atas untuk melihat seluruh paket yang tersedia.'
+                                          : 'Tambahkan paket di menu Profil > Kelola Paket Dekorasi',
+                                      style: AppTypography.bodyMedium.copyWith(fontSize: 13, color: AppTheme.textLight),
+                                      textAlign: TextAlign.center,
+                                    ),
+                                    if (_hasEventFilter && !_showAllEvents && brandPackages.isNotEmpty) ...[
+                                      const SizedBox(height: 14),
+                                      OutlinedButton(
+                                        onPressed: () => setState(() => _showAllEvents = true),
+                                        style: OutlinedButton.styleFrom(
+                                          side: const BorderSide(color: AppTheme.primaryGold),
+                                        ),
+                                        child: Text(
+                                          'Tampilkan Semua Paket',
+                                          style: AppTypography.labelLarge.copyWith(color: AppTheme.primaryGold),
+                                        ),
+                                      ),
+                                    ],
+                                  ],
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                      )
+                    : RefreshIndicator(
+                        onRefresh: () async => ref.refresh(packagesProvider),
+                        child: GridView.builder(
+                          physics: const AlwaysScrollableScrollPhysics(),
+                          padding: const EdgeInsets.all(16),
+                          gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+                            crossAxisCount: 2,
+                            childAspectRatio: 0.72,
+                            crossAxisSpacing: 12,
+                            mainAxisSpacing: 12,
+                          ),
+                          itemCount: packages.length,
+                          itemBuilder: (context, index) {
+                            final pkg = packages[index];
+                            final isSelected = pkg.id == widget.selectedPackageId;
+                            return _PackageCard(
+                              package: pkg,
+                              isSelected: isSelected,
+                              currencyFormatter: currencyFormatter,
+                              onTap: () => Navigator.of(context).pop(pkg),
+                            );
+                          },
+                        ),
+                      ),
               ),
-              itemCount: packages.length,
-              itemBuilder: (context, index) {
-                final pkg = packages[index];
-                final isSelected = pkg.id == selectedPackageId;
-                return _PackageCard(
-                  package: pkg,
-                  isSelected: isSelected,
-                  currencyFormatter: currencyFormatter,
-                  onTap: () => Navigator.of(context).pop(pkg),
-                );
-              },
-            ),
+            ],
           );
         },
       ),

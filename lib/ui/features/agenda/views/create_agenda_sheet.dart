@@ -70,8 +70,8 @@ class _CreateAgendaSheetState extends ConsumerState<CreateAgendaSheet> {
   DateTime? _selectedDate;
   TimeOfDay? _selectedTime;
   String _selectedBrandId = '';
-  String _selectedEventType = '';
-  String _selectedEventLabel = 'Umum (Default)';
+  String _selectedEventType = FormTemplateSummary.builtInDefaults.first.eventType;
+  String _selectedEventLabel = FormTemplateSummary.builtInDefaults.first.eventLabel;
   List<FormTemplateSummary> _templates = FormTemplateSummary.builtInDefaults;
   DecorationPackage? _selectedPackage;
   DecorationModel? _selectedModel;
@@ -94,10 +94,10 @@ class _CreateAgendaSheetState extends ConsumerState<CreateAgendaSheet> {
     final list = await ref.read(formConfigServiceProvider).getFormTemplates(brandId: _selectedBrandId);
     if (!mounted) return;
     setState(() {
-      _templates = list;
+      _templates = list.isNotEmpty ? list : FormTemplateSummary.builtInDefaults;
       if (!_templates.any((t) => t.eventType == _selectedEventType)) {
-        _selectedEventType = '';
-        _selectedEventLabel = 'Umum (Default)';
+        _selectedEventType = _templates.first.eventType;
+        _selectedEventLabel = _templates.first.eventLabel;
       } else {
         _selectedEventLabel = _templates.firstWhere((t) => t.eventType == _selectedEventType).eventLabel;
       }
@@ -207,6 +207,8 @@ class _CreateAgendaSheetState extends ConsumerState<CreateAgendaSheet> {
             selectedPackageId: _selectedPackage?.id,
             brandId: _selectedBrandId,
             brandName: brandLabel,
+            eventType: _selectedEventType,
+            eventLabel: _selectedEventLabel,
           ),
         ),
       );

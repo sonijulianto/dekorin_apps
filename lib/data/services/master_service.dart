@@ -39,6 +39,7 @@ class MasterService {
     required String description,
     required double basePrice,
     String imageUrl = '',
+    List<String> eventTypes = const [],
     List<Map<String, dynamic>>? packageModels,
   }) async {
     final payload = <String, dynamic>{
@@ -47,6 +48,7 @@ class MasterService {
       'description': description,
       'base_price': basePrice,
       'image_url': imageUrl,
+      'event_types': eventTypes,
     };
     if (packageModels != null) {
       payload['package_models'] = packageModels;
@@ -62,6 +64,7 @@ class MasterService {
     required String description,
     required double basePrice,
     String imageUrl = '',
+    List<String> eventTypes = const [],
     List<Map<String, dynamic>>? packageModels,
   }) async {
     final payload = <String, dynamic>{
@@ -70,6 +73,7 @@ class MasterService {
       'description': description,
       'base_price': basePrice,
       'image_url': imageUrl,
+      'event_types': eventTypes,
     };
     if (packageModels != null) {
       payload['package_models'] = packageModels;

@@ -1050,8 +1050,10 @@ class _AgendaPickListViewState extends ConsumerState<AgendaPickListView>
     final progress = totalCount > 0 ? checkedCount / totalCount : 0.0;
     final isAllDone = checkedCount == totalCount;
 
-    final properties = items.where((it) => !it.isTool).toList();
-    final tools = items.where((it) => it.isTool).toList();
+    final tools = items.where((it) => it.isTool).toList()
+      ..sort((a, b) => a.displayName.toLowerCase().compareTo(b.displayName.toLowerCase()));
+    final properties = items.where((it) => !it.isTool).toList()
+      ..sort((a, b) => a.displayName.toLowerCase().compareTo(b.displayName.toLowerCase()));
 
     return ListView(
       padding: const EdgeInsets.fromLTRB(16, 16, 16, 80),
@@ -1142,19 +1144,19 @@ class _AgendaPickListViewState extends ConsumerState<AgendaPickListView>
         ),
         const SizedBox(height: 20),
 
-        // Section 1: Properti Dekorasi
-        if (properties.isNotEmpty) ...[
-          _buildSectionHeader('📦 PROPERTI DEKORASI', properties.length),
-          const SizedBox(height: 8),
-          ...properties.map((item) => _buildItemTile(item, isPackMode: isPackMode)),
-          const SizedBox(height: 20),
-        ],
-
-        // Section 2: Alat Kerja
+        // Section 1: Alat Kerja (urut abjad A-Z)
         if (tools.isNotEmpty) ...[
           _buildSectionHeader('🛠️ ALAT KERJA & PERLENGKAPAN', tools.length),
           const SizedBox(height: 8),
           ...tools.map((item) => _buildItemTile(item, isPackMode: isPackMode)),
+          const SizedBox(height: 20),
+        ],
+
+        // Section 2: Properti Dekorasi (urut abjad A-Z)
+        if (properties.isNotEmpty) ...[
+          _buildSectionHeader('📦 PROPERTI DEKORASI', properties.length),
+          const SizedBox(height: 8),
+          ...properties.map((item) => _buildItemTile(item, isPackMode: isPackMode)),
         ],
       ],
     );

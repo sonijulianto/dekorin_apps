@@ -13,25 +13,14 @@ final dashboardServiceProvider = Provider<DashboardService>((ref) {
 /// Service untuk mengambil data dashboard keuangan & booking dari backend.
 class DashboardService {
   Future<DashboardSummary> fetchSummary([DashboardFilter? filter]) async {
-    try {
-      final activeFilter = filter ?? DashboardFilter();
-      final queryParams = activeFilter.toQueryParams();
-      final queryString = queryParams.entries.map((e) => '${e.key}=${Uri.encodeComponent(e.value)}').join('&');
-      final path = queryString.isNotEmpty ? '${ApiEndpoint.dashboardSummary}?$queryString' : ApiEndpoint.dashboardSummary;
+    final activeFilter = filter ?? DashboardFilter();
+    final queryParams = activeFilter.toQueryParams();
+    final queryString = queryParams.entries.map((e) => '${e.key}=${Uri.encodeComponent(e.value)}').join('&');
+    final path = queryString.isNotEmpty ? '${ApiEndpoint.dashboardSummary}?$queryString' : ApiEndpoint.dashboardSummary;
 
-      final responseData = await ApiClient.get(path);
-      final data = responseData['data'] as Map<String, dynamic>;
-      return DashboardSummary.fromJson(data);
-    } catch (e) {
-      return const DashboardSummary(
-        upcomingBookingsCount: 0,
-        totalRevenue: 0.0,
-        totalExpense: 0.0,
-        totalProfit: 0.0,
-        upcomingAgendas: [],
-        recentExpenses: [],
-      );
-    }
+    final responseData = await ApiClient.get(path);
+    final data = responseData['data'] as Map<String, dynamic>? ?? <String, dynamic>{};
+    return DashboardSummary.fromJson(data);
   }
 
   Future<List<Booking>> fetchThisWeekBookings() async {

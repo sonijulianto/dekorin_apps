@@ -194,6 +194,9 @@ class AgendaItem {
     required this.clientName,
     this.clientPhone = '',
     required this.backdropTitle,
+    this.backdropPatternUrl = '',
+    this.backdropPatternFilename = '',
+    this.backdropPatternUpdatedBy = '',
     required this.eventDateTime,
     this.eventAddress = '',
     required this.mapsUrl,
@@ -235,6 +238,9 @@ class AgendaItem {
   final String clientName;
   final String clientPhone;
   final String backdropTitle;
+  final String backdropPatternUrl;
+  final String backdropPatternFilename;
+  final String backdropPatternUpdatedBy;
   final DateTime eventDateTime;
   final String eventAddress;
   final String mapsUrl;
@@ -270,6 +276,7 @@ class AgendaItem {
     }
     return paymentStatus.toLowerCase() == 'paid';
   }
+  bool get hasBackdropPattern => backdropPatternUrl.trim().isNotEmpty;
   bool get isEventCompleted => status.toLowerCase() == 'completed';
   bool get isCancelled => status.toLowerCase() == 'cancelled';
   bool get isIncomingOrder => isFormDraft && formStatus.toLowerCase() == 'filled';
@@ -415,6 +422,9 @@ class AgendaItem {
     String? clientName,
     String? clientPhone,
     String? backdropTitle,
+    String? backdropPatternUrl,
+    String? backdropPatternFilename,
+    String? backdropPatternUpdatedBy,
     DateTime? eventDateTime,
     String? eventAddress,
     String? mapsUrl,
@@ -454,6 +464,9 @@ class AgendaItem {
       clientName: clientName ?? this.clientName,
       clientPhone: clientPhone ?? this.clientPhone,
       backdropTitle: backdropTitle ?? this.backdropTitle,
+      backdropPatternUrl: backdropPatternUrl ?? this.backdropPatternUrl,
+      backdropPatternFilename: backdropPatternFilename ?? this.backdropPatternFilename,
+      backdropPatternUpdatedBy: backdropPatternUpdatedBy ?? this.backdropPatternUpdatedBy,
       eventDateTime: eventDateTime ?? this.eventDateTime,
       eventAddress: eventAddress ?? this.eventAddress,
       mapsUrl: mapsUrl ?? this.mapsUrl,
@@ -544,6 +557,9 @@ class AgendaItem {
       clientName: json['client_name'] as String? ?? '',
       clientPhone: json['client_phone'] as String? ?? '',
       backdropTitle: json['backdrop_title'] as String? ?? '',
+      backdropPatternUrl: json['backdrop_pattern_url'] as String? ?? '',
+      backdropPatternFilename: json['backdrop_pattern_filename'] as String? ?? '',
+      backdropPatternUpdatedBy: json['backdrop_pattern_updated_by'] as String? ?? '',
       eventDateTime: parsedDate,
       eventAddress: json['event_address'] as String? ?? parsedForm?.eventAddress ?? '',
       mapsUrl: json['maps_url'] as String? ?? '',
@@ -588,6 +604,9 @@ class AgendaItem {
       'client_name': clientName,
       'client_phone': clientPhone,
       'backdrop_title': backdropTitle,
+      'backdrop_pattern_url': backdropPatternUrl,
+      'backdrop_pattern_filename': backdropPatternFilename,
+      'backdrop_pattern_updated_by': backdropPatternUpdatedBy,
       'event_date_time': eventDateTime.toIso8601String(),
       'event_address': eventAddress,
       'maps_url': mapsUrl,
